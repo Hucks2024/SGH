@@ -56,7 +56,7 @@ Things to know:
 - If a run gets no data from Garmin (expired key, outage), the build fails and the previous version stays up.
 - To refresh the site, run the workflow again from the Actions tab. To make it automatic, add a `schedule:` trigger back to the workflow.
 
-Build locally with `python build_static.py --out _site`, or `--demo` for made-up data. Then serve `_site/` with any static server.
+Build locally with `python build_static.py --out _site` (add `--date YYYY-MM-DD` to show data only up to that day; the workflow has the same **date** box under **Run workflow**), or `--demo` for made-up data. Then serve `_site/` with any static server.
 
 ## How it works
 

@@ -226,3 +226,11 @@ def test_records_api(client):
     data = client.get("/api/records").get_json()
     assert data["running"]["totals"]["count"] > 0 and data["cycling"]["powerCurve"]
     assert {"running", "cycling", "errors", "fetchedAt"} <= set(data)
+
+
+def test_records_respect_end_date():
+    from records import build_records
+
+    full = build_records(DemoClient())
+    cut = build_records(DemoClient(), date.today() - timedelta(days=30))
+    assert cut["running"]["totals"]["count"] < full["running"]["totals"]["count"]

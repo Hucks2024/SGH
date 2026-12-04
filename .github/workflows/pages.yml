@@ -9,6 +9,11 @@ name: Garmin dashboard (GitHub Pages)
 
 on:
   workflow_dispatch:
+    inputs:
+      date:
+        description: "Show data up to this day (YYYY-MM-DD). Leave empty for today."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,12 +39,13 @@ jobs:
       - name: Build site from Garmin Connect
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          SHOW_DATE: ${{ inputs.date }}
         run: |
           if [ -z "$GARMIN_PERSONAL_API_KEY" ]; then
             echo "::error::Add the GARMIN_PERSONAL_API_KEY repository secret (Settings -> Secrets and variables -> Actions)."
             exit 1
           fi
-          python build_static.py --out _site
+          python build_static.py --out _site ${SHOW_DATE:+--date "$SHOW_DATE"}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

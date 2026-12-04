@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable
 
 log = logging.getLogger(__name__)
@@ -275,12 +275,16 @@ def _by_year(acts: list[dict], extra: dict | None = None) -> list[dict]:
     return rows
 
 
-def build_records(client: Any) -> dict:
+def build_records(client: Any, end: date | None = None) -> dict:
+    """All-time records. With `end`, activities after that day are left out."""
     errors: dict[str, str] = {}
     result: dict[str, Any] = {}
     for sport, builder in (("running", running_records), ("cycling", cycling_records)):
         try:
-            result[sport] = builder(fetch_all(client, sport))
+            acts = fetch_all(client, sport)
+            if end:
+                acts = [a for a in acts if str(a.get("startTimeLocal") or "")[:10] <= end.isoformat()]
+            result[sport] = builder(acts)
         except Exception as exc:  # noqa: BLE001 - one sport failing shouldn't hide the other
             log.warning("Records for %s failed: %s", sport, exc)
             errors[sport] = str(exc)

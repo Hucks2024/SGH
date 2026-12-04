@@ -35,6 +35,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default="_site", help="output directory (replaced)")
     parser.add_argument("--demo", action="store_true", help="use made-up demo data")
+    parser.add_argument("--date", type=date.fromisoformat, default=None,
+                        help="show data up to this day (YYYY-MM-DD), e.g. yesterday to hide today; default: today")
     parser.add_argument("--noindex", action=argparse.BooleanOptionalAction, default=True,
                         help="ask search engines not to index the page (default: on)")
     args = parser.parse_args()
@@ -49,8 +51,9 @@ def main() -> int:
             return 2
         client, demo = PersonalApiClient(key), False
 
+    end = min(args.date or date.today(), date.today())
     try:
-        payload = build_dashboard(client, date.today(), MAX_TREND_DAYS)
+        payload = build_dashboard(client, end, MAX_TREND_DAYS)
     except GarminError as exc:
         print(f"Garmin error: {exc}", file=sys.stderr)
         return 1
@@ -62,7 +65,7 @@ def main() -> int:
 
     # Records are a bonus: if they fail, publish the health data anyway.
     try:
-        records = build_records(client)
+        records = build_records(client, end)
     except Exception as exc:  # noqa: BLE001
         records = {"running": None, "cycling": None, "errors": {"all": str(exc)}}
     records["demo"] = demo

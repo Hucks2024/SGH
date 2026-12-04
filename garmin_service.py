@@ -254,7 +254,7 @@ def build_dashboard(client: Any, end: date, days: int = 14, snap_to_latest: bool
         "vo2": lambda: client.vo2_max(end - timedelta(days=180), end),
         "fitnessAge": lambda: client.fitness_age(end),
         "weight": lambda: client.weight(end - timedelta(days=365), end),
-        "activities": lambda: client.activities(10),
+        "activities": lambda: client.activities(30),
     }, errors)
 
     summaries = {}
@@ -331,7 +331,9 @@ def build_dashboard(client: Any, end: date, days: int = 14, snap_to_latest: bool
             "chronologicalAge": _int(fa.get("chronologicalAge")),
         } if fa.get("fitnessAge") is not None else None,
         "weight": normalize_weight(raw.get("weight")),
-        "activities": [normalize_activity(a) for a in raw.get("activities") or [] if isinstance(a, dict)],
+        # Only activities on or before the day shown, newest 10.
+        "activities": [normalize_activity(a) for a in raw.get("activities") or []
+                       if isinstance(a, dict) and str(a.get("startTimeLocal") or "")[:10] <= anchor][:10],
         "intraday": {
             "heartRate": _series(hr.get("heartRateValues"), hr.get("heartRateValueDescriptors"), "heartrate"),
             "bodyBattery": _series(_get(bb_day, "bodyBatteryValuesArray"),
