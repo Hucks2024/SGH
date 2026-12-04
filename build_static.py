@@ -19,6 +19,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -54,11 +55,18 @@ def main() -> int:
         client, demo = PersonalApiClient(key), False
 
     end = min(args.date or date.today(), date.today())
-    try:
-        payload = build_dashboard(client, end, MAX_TREND_DAYS)
-    except GarminError as exc:
-        print(f"Garmin error: {exc}", file=sys.stderr)
-        return 1
+    # Garmin rate-limits bursts. If everything came back rate limited, wait and try again.
+    for attempt in range(4):
+        try:
+            payload = build_dashboard(client, end, MAX_TREND_DAYS)
+        except GarminError as exc:
+            print(f"Garmin error: {exc}", file=sys.stderr)
+            return 1
+        errs = payload.get("errors") or {}
+        if payload.get("today") or payload.get("sleep") or not errs or not all("rate limit" in e for e in errs.values()):
+            break
+        print(f"Garmin is rate limiting; waiting {60 * (attempt + 1)} s before trying again.", file=sys.stderr)
+        time.sleep(60 * (attempt + 1))
     if not payload.get("today") and not payload.get("sleep"):
         # Fail the build so the previously published site stays up.
         print(f"No usable data returned (errors: {payload.get('errors')}).", file=sys.stderr)
