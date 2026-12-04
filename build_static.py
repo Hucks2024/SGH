@@ -4,7 +4,8 @@
 
 Fetches 28 days of data with the Personal API key, writes it to
 ``<out>/data.json``, computes all-time running and cycling bests into
-``<out>/records.json`` and renders the dashboard page next to it. The page reads
+``<out>/records.json``, builds a 5-year monthly view into ``<out>/history.json``
+and renders the dashboard page next to it. The page reads
 data.json and filters it to 7/14/28 days in the browser. The key itself is
 never written to the output.
 
@@ -28,7 +29,8 @@ from app import _load_dotenv, create_app  # noqa: E402
 from demo_client import DemoClient  # noqa: E402
 from garmin_client import GarminError, PersonalApiClient  # noqa: E402
 from garmin_service import MAX_TREND_DAYS, build_dashboard  # noqa: E402
-from records import build_records  # noqa: E402
+from history import build_history  # noqa: E402
+from records import build_records, fetch_all  # noqa: E402
 
 
 def main() -> int:
@@ -63,12 +65,23 @@ def main() -> int:
         return 1
     payload["demo"] = demo
 
-    # Records are a bonus: if they fail, publish the health data anyway.
+    # Records and the 5-year view are a bonus: if they fail, publish the health data anyway.
+    activities: dict[str, list] = {}
+    for sport in ("running", "cycling"):
+        try:
+            activities[sport] = fetch_all(client, sport)
+        except Exception as exc:  # noqa: BLE001
+            print(f"Couldn't read {sport} history: {exc}", file=sys.stderr)
     try:
-        records = build_records(client, end)
+        records = build_records(client, end, activities)
     except Exception as exc:  # noqa: BLE001
         records = {"running": None, "cycling": None, "errors": {"all": str(exc)}}
     records["demo"] = demo
+    try:
+        history = build_history(client, end, runs=activities.get("running"), rides=activities.get("cycling"))
+    except Exception as exc:  # noqa: BLE001
+        history = {"months": [], "metrics": [], "errors": {"all": str(exc)}}
+    history["demo"] = demo
 
     out = Path(args.out).resolve()
     if out.exists():
@@ -78,7 +91,7 @@ def main() -> int:
     app = create_app({"SERVER_API_KEY": "", "DASHBOARD_PASSWORD": ""})
     with app.test_request_context("/"):
         html = app.jinja_env.get_template("dashboard.html").render(
-            demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", csrf_token=lambda: "",
+            demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", history_src="history.json", csrf_token=lambda: "",
             url_for=lambda endpoint, filename=None, **_: f"static/{filename}",
         )
     if args.noindex:
@@ -86,9 +99,11 @@ def main() -> int:
     (out / "index.html").write_text(html, encoding="utf-8")
     (out / "data.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     (out / "records.json").write_text(json.dumps(records, separators=(",", ":")), encoding="utf-8")
+    (out / "history.json").write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"Built {out} for {payload['anchorDate']} ({len(payload['activities'])} activities, "
-          f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'})")
+          f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'}; "
+          f"5-year view: {len(history['metrics'])} measures, errors: {history['errors'] or 'none'})")
     return 0
 
 

@@ -184,3 +184,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .record-value, .records-totals .tile-value { font-size: 21px; }
   .record-meta { white-space: normal; }
 }
+
+/* ---------------------------------------------------------------- 5 years */
+.years-tiles .tile { min-height: 0; }
+.years-explain { margin: -4px 0 10px; }
+.years-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .years-grid { grid-template-columns: 1fr; } }

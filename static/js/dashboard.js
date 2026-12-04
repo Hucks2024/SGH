@@ -120,8 +120,9 @@
     renderCharts(d);
     renderStressBreakdown(d);
     renderActivities(d);
-    // Records may have rendered before the profile (and its units) arrived.
-    if (rec.data && currentTab() !== "health") renderRecords(currentTab(), rec.data);
+    // Records / 5 years may have rendered before the profile (and its units) arrived.
+    if (rec.data && ["running", "cycling"].includes(currentTab())) renderRecords(currentTab(), rec.data);
+    if (yrs.data && currentTab() === "years") renderYears(yrs.data);
   }
 
   // ------------------------------------------------------------------ tiles
@@ -795,8 +796,152 @@
     rec.charts.push(...state.charts.splice(before));
   }
 
+  // ------------------------------------------------------------------ 5 years tab
+  const HISTORY_SRC = document.body.dataset.historySrc || null;
+  const yrs = { data: null, loading: null, charts: [] };
+  const monthLabel = (ym, long = false) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString(undefined, { month: long ? "long" : "short", year: "numeric", timeZone: "UTC" });
+  const monthRange = (a, b) => (a === b ? monthLabel(a) : `${monthLabel(a)} – ${monthLabel(b)}`);
+
+  // Values arrive in metric units: km, hours, W, s/km, kg.
+  function fmtMetric(m, v, withUnit = true) {
+    if (v == null) return "–";
+    const imp = units() === "imperial";
+    switch (m.kind) {
+      case "distance": return `${fmtInt(imp ? v / 1.609344 : v)}${withUnit ? (imp ? " mi" : " km") : ""}`;
+      case "hours": return `${nf1.format(v)}${withUnit ? " h" : ""}`;
+      case "power": return `${fmtInt(v)}${withUnit ? " W" : ""}`;
+      case "pace": return withUnit ? fmtPace(v / 1000) : fmtTime(v * (imp ? 1.609344 : 1));
+      case "weight": return `${nf1.format(imp ? v * 2.20462 : v)}${withUnit ? (imp ? " lb" : " kg") : ""}`;
+      default: return `${(v >= 100 ? nf0 : nf1).format(v)}${withUnit && m.unit ? ` ${m.unit}` : ""}`;
+    }
+  }
+  const chartValue = (m, v) => {
+    if (v == null) return null;
+    const imp = units() === "imperial";
+    if (m.kind === "distance") return Math.round((imp ? v / 1.609344 : v) * 10) / 10;
+    if (m.kind === "pace") return Math.round(v * (imp ? 1.609344 : 1));
+    if (m.kind === "weight") return Math.round((imp ? v * 2.20462 : v) * 10) / 10;
+    return v;
+  };
+  const perMonth = (m) => (m.combine === "sum" ? " a month" : "");
+
+  async function loadHistory(refresh = false) {
+    if (yrs.data && !refresh) return yrs.data;
+    if (yrs.loading && !refresh) return yrs.loading;
+    const url = HISTORY_SRC ? `${HISTORY_SRC}?t=${Date.now()}` : `/api/history${refresh ? "?refresh=1" : ""}`;
+    yrs.loading = (async () => {
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401 && body.reauth) { window.location.href = "/login"; return null; }
+      if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
+      yrs.data = body;
+      return body;
+    })();
+    try { return await yrs.loading; } finally { yrs.loading = null; }
+  }
+
+  async function showYears(refresh = false) {
+    const panel = $("#panel-years");
+    $(".years-error", panel).hidden = true;
+    if (!yrs.data || refresh) {
+      $(".years-tiles", panel).replaceChildren(...Array.from({ length: 6 }, () => el("div", "skeleton")));
+      $(".years-sub", panel).textContent = STATIC_SRC ? "" : "Reading five years of Garmin data. This can take a couple of minutes the first time…";
+    }
+    try {
+      const data = await loadHistory(refresh);
+      if (!data || currentTab() !== "years") return;
+      renderYears(data);
+    } catch (err) {
+      const box = $(".years-error", panel);
+      box.replaceChildren(el("span", "status-icon", "!"), el("span", null, `Couldn't load your 5-year history: ${err.message}`));
+      box.hidden = false;
+      $(".years-sub", panel).textContent = "";
+      $(".years-tiles", panel).replaceChildren();
+    } finally {
+      $(".years-tiles", panel).setAttribute("aria-busy", "false");
+    }
+  }
+
+  function changeNode(m) {
+    const n = el("div", "tile-sub");
+    const pct = m.changePct;
+    if (pct != null && Math.abs(pct) < 2) { n.textContent = "About the same"; return n; }
+    const up = m.change > 0;
+    const cls = m.better == null ? "" : (up === (m.better === "higher") ? "delta-good" : "delta-bad");
+    const diff = m.kind === "pace" ? fmtTime(Math.abs(m.change) * (units() === "imperial" ? 1.609344 : 1)) : fmtMetric(m, Math.abs(m.change));
+    n.append(el("span", cls, `${up ? "▲" : "▼"} ${diff}${pct != null ? ` (${Math.abs(pct) >= 10 ? nf0.format(Math.abs(pct)) : nf1.format(Math.abs(pct))}%)` : ""}`));
+    if (m.kind === "pace") n.append(up ? " slower" : " faster");
+    return n;
+  }
+
+  function renderYears(data) {
+    yrs.charts.forEach((c) => c.destroy());
+    yrs.charts = [];
+    const panel = $("#panel-years");
+    const months = data.months || [];
+    if (!data.metrics || !data.metrics.length) {
+      $(".years-sub", panel).textContent = "";
+      $(".years-tiles", panel).replaceChildren(el("div", "empty", "Not enough history yet. Each measure needs at least 3 months of data."));
+      $(".years-grid", panel).replaceChildren();
+      return;
+    }
+    $(".years-sub", panel).textContent = `${monthRange(months[0], months[months.length - 1])}, month by month`;
+
+    $(".years-tiles", panel).replaceChildren(...data.metrics.map((m) => {
+      const t = tile({ label: `${m.label}${perMonth(m)}`, value: fmtMetric(m, m.now) });
+      t.classList.add("years-tile");
+      t.append(changeNode(m),
+        el("div", "tile-sub", `${monthRange(m.nowFrom, m.nowTo)} vs ${monthRange(m.thenFrom, m.thenTo)} (${fmtMetric(m, m.then)})`));
+      return t;
+    }));
+
+    const p = palette();
+    const grid = $(".years-grid", panel);
+    grid.replaceChildren();
+    data.metrics.forEach((m, idx) => {
+      // Start each chart at its first month with data, so short histories aren't squashed.
+      const first = m.values.findIndex((v) => v != null);
+      const ms = months.slice(first);
+      const vals = m.values.slice(first).map((v) => chartValue(m, v));
+      const trend = m.trend.slice(first).map((v) => chartValue(m, v));
+      const partialIdx = data.lastMonthPartial && m.combine === "sum" ? ms.length - 1 : -1;
+      const card = el("article", "card");
+      const head = el("header");
+      head.append(el("h3", null, `${m.label}${perMonth(m)}`),
+        el("p", "muted", `${m.combine === "sum" ? "Monthly total" : m.combine === "max" ? "Best in each month" : "Monthly average"}${m.kind === "pace" ? " (lower is faster)" : ""} · since ${monthLabel(ms[0])}`));
+      card.append(head);
+      grid.append(card);
+      const color = idx % 2 ? p.s2 : p.s1;
+      const isBar = m.combine === "sum";
+      const monthly = isBar
+        ? bar("Monthly", vals, vals.map((_, i) => (i === partialIdx ? wash(color, 0.35) : color)), { maxBarThickness: 14 })
+        : line("Monthly", vals, color, { showLine: false, pointRadius: 3, pointBackgroundColor: color, spanGaps: false });
+      const trendDs = line("6-month average", trend, isBar ? p.ink : color, { borderWidth: 2.5, spanGaps: false, order: -1 });
+      const opts = baseOptions(p, {
+        tooltipLabel: (c) => ` ${c.dataset.label}: ${c.raw == null ? "–" : (m.kind === "pace" ? fmtTime(c.raw) : nf1.format(c.raw))}${c.dataIndex === partialIdx && c.datasetIndex === 0 ? " (month so far)" : ""}`,
+        xTicks: { callback: (v, i) => { const ym = ms[i]; return ms.length > 14 ? (ym.endsWith("-01") ? ym.slice(0, 4) : "") : monthLabel(ym).replace(/ \d{4}$/, ""); }, autoSkip: ms.length <= 14 },
+      });
+      opts.scales.y.ticks.callback = m.kind === "pace" ? (v) => fmtTime(v) : (v) => (Math.abs(v) < 20 && !Number.isInteger(v) ? nf1 : nf0).format(v);
+      if (!isBar) { opts.scales.y.beginAtZero = false; opts.scales.y.grace = "10%"; }
+      opts.plugins.tooltip.callbacks.title = (items) => monthLabel(ms[items[0].dataIndex], true);
+      const before = state.charts.length;
+      mountChart(card, {
+        config: { type: isBar ? "bar" : "line", data: { labels: ms, datasets: [monthly, trendDs] }, options: opts },
+        legend: [{ label: isBar ? "Monthly total" : "Monthly value", color }, { label: "6-month average", color: isBar ? p.ink : color, kind: "line" }],
+        table: { columns: ["Month", m.label, "6-month average"], rows: ms.map((ym, i) => [monthLabel(ym) + (i === partialIdx ? " (so far)" : ""), fmtMetric(m, m.values[first + i]), fmtMetric(m, m.trend[first + i])]) },
+      });
+      yrs.charts.push(...state.charts.splice(before));
+    });
+
+    const notes = [];
+    if (data.lastMonthPartial) notes.push(`${monthLabel(months[months.length - 1], true)} isn't over, so its totals are shown faded and left out of the averages.`);
+    notes.push("Health measures appear from when your watch recorded them most days of a month. Training uses the same checks as the records tabs.");
+    if (data.fetchedAt) notes.push(`Updated ${new Date(data.fetchedAt).toLocaleString()}.`);
+    $(".years-note", panel).textContent = notes.join(" ");
+  }
+
   // ------------------------------------------------------------------ tabs
-  const TABS = ["health", "running", "cycling"];
+  const TABS = ["health", "running", "cycling", "years"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : "health";
@@ -813,13 +958,15 @@
     });
     document.querySelectorAll(".health-only").forEach((n) => { n.hidden = tab !== "health"; });
     if (tab === "health") state.charts.forEach((c) => c.resize());
+    else if (tab === "years") showYears();
     else showRecords(tab);
   }
 
   // ------------------------------------------------------------------ controls
   function rerender() {
     if (state.data) render();
-    if (rec.data && currentTab() !== "health") renderRecords(currentTab(), rec.data);
+    if (rec.data && ["running", "cycling"].includes(currentTab())) renderRecords(currentTab(), rec.data);
+    if (yrs.data && currentTab() === "years") renderYears(yrs.data);
   }
 
   function init() {
@@ -836,6 +983,7 @@
     if (dateInput) dateInput.addEventListener("change", () => { state.endDate = dateInput.value || null; load(); });
     $("#refresh").addEventListener("click", () => {
       if (currentTab() === "health") load(true);
+      else if (currentTab() === "years") showYears(true);
       else showRecords(currentTab(), true);
     });
     window.addEventListener("hashchange", () => showTab());

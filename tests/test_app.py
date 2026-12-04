@@ -234,3 +234,27 @@ def test_records_respect_end_date():
     full = build_records(DemoClient())
     cut = build_records(DemoClient(), date.today() - timedelta(days=30))
     assert cut["running"]["totals"]["count"] < full["running"]["totals"]["count"]
+
+
+def test_history_trajectory():
+    from history import assemble, build_history
+
+    months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07"]
+    m = assemble(months, {"rideDistance": [100, 120, None, 140, 160, 180, 5],
+                          "restingHR": [50, 49, 48, 47, 46, 45, 44]}, last_month_partial=True)
+    ride = next(x for x in m if x["key"] == "rideDistance")
+    assert ride["nowTo"] == "2026-06"                  # the unfinished month is left out of "now"
+    assert ride["trend"][-1] is None and ride["values"][-1] == 5
+    assert ride["then"] == 110 and ride["now"] == 170
+    rhr = next(x for x in m if x["key"] == "restingHR")
+    assert rhr["change"] < 0 and rhr["better"] == "lower"
+    assert not any(x["key"] == "hrv" for x in m)       # no data, not shown
+
+    h = build_history(DemoClient(), date.today(), sleep=lambda s: None)
+    assert len(h["months"]) == 60 and h["metrics"] and not h["errors"]
+
+
+def test_history_api(client):
+    assert client.get("/api/history").status_code == 401
+    client.post("/login", data={"api_key": "good-key", "csrf": csrf(client)})
+    assert client.get("/api/history").get_json()["metrics"]

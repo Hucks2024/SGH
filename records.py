@@ -275,13 +275,18 @@ def _by_year(acts: list[dict], extra: dict | None = None) -> list[dict]:
     return rows
 
 
-def build_records(client: Any, end: date | None = None) -> dict:
-    """All-time records. With `end`, activities after that day are left out."""
+def build_records(client: Any, end: date | None = None, activities: dict[str, list[dict]] | None = None) -> dict:
+    """All-time records. With `end`, activities after that day are left out.
+
+    `activities` ({"running": [...], "cycling": [...]}) skips fetching them again.
+    """
     errors: dict[str, str] = {}
     result: dict[str, Any] = {}
     for sport, builder in (("running", running_records), ("cycling", cycling_records)):
         try:
-            acts = fetch_all(client, sport)
+            acts = (activities or {}).get(sport)
+            if acts is None:
+                acts = fetch_all(client, sport)
             if end:
                 acts = [a for a in acts if str(a.get("startTimeLocal") or "")[:10] <= end.isoformat()]
             result[sport] = builder(acts)

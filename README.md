@@ -8,6 +8,7 @@ A small self-hosted web app that signs in with your **Garmin Connect Personal AP
 - **VO2 max** history (running and cycling) and your **last 10 activities** with pace, heart rate and training effect.
 - **Running bests** tab: all-time fastest 1 km, mile, 5 km, 10 km, half and full marathon; longest run; most climbing; fastest 5 km per year; top 10 fastest 5 km; distance per year.
 - **Cycling bests** tab: longest ride, most climbing, fastest 40 km, fastest average speed, best 5 s / 1 min / 5 min / 20 min / 1 hour power, highest FTP, an all-time power curve, top 10 longest rides and distance per year.
+- **5 years** tab: your trajectory month by month (cycling and running distance, 20-minute power, pace, VO2 max, resting heart rate, HRV, sleep, steps, stress, weight), each with a 6-month rolling average and a "then vs now" comparison.
 - Light and dark mode, plus a **Table** view on every chart for exact values and screen readers.
 
 If your watch hasn't synced recently, the dashboard shows your latest synced day and says how stale it is.
@@ -65,6 +66,7 @@ Build locally with `python build_static.py --out _site` (add `--date YYYY-MM-DD`
 | `garmin_client.py` | Exchanges the API key for a 24-hour bearer token at `personal.connectapi.garmin.com` and calls the data endpoints. It refreshes the token automatically. |
 | `garmin_service.py` | Fetches all endpoints in parallel and normalises them into one dashboard payload. A failing endpoint only blanks its own card. |
 | `records.py` | Reads your whole running and cycling history (100 activities per request) and keeps the best of Garmin's per-activity best efforts. The API has no personal-records endpoint. Impossible values are dropped, such as GPS glitches, power-meter spikes, ski days or rides saved as runs, and a watch left recording. Older runs without split data use their average pace, marked as estimated. |
+| `history.py` | Builds the 5-year view: health data in 28-day chunks, fetched one at a time because Garmin rate-limits bursts (this takes a few minutes), plus monthly training totals from the activity history. |
 | `build_static.py` | Builds the static site (page + `data.json`) for GitHub Pages or any static host. |
 | `app.py` | Flask app: login, logout, a CSRF-protected demo login, and `/api/dashboard?date=YYYY-MM-DD&days=14` and `/api/records` (cached 6 hours). Results are cached for 5 minutes per session; **Refresh** bypasses the cache. |
 | `demo_client.py` | Fake client returning Garmin-shaped responses, used by demo mode and the tests. |

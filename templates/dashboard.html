@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -49,6 +49,7 @@
       <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="true">Health</a>
       <a role="tab" href="#running" id="tab-running" aria-controls="panel-running" aria-selected="false" tabindex="-1">Running bests</a>
       <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
+      <a role="tab" href="#years" id="tab-years" aria-controls="panel-years" aria-selected="false" tabindex="-1">5 years</a>
     </nav>
 
     <div id="panel-health" role="tabpanel" aria-labelledby="tab-health">
@@ -133,6 +134,21 @@
       <p class="muted small footer-note records-note"></p>
     </div>
     {% endfor %}
+
+    <div id="panel-years" role="tabpanel" aria-labelledby="tab-years" hidden>
+      <div class="section-head">
+        <h2>Your 5-year trajectory</h2>
+        <p class="muted years-sub"></p>
+      </div>
+      <div class="years-error alert alert-error" role="alert" hidden></div>
+      <h3 class="subhead">Then and now</h3>
+      <p class="muted small years-explain">Each card compares your first 6 months of data with your latest 6 (fewer when there's less data). Green means the change is in a healthy direction.</p>
+      <div class="tiles years-tiles" aria-busy="true"></div>
+      <h3 class="subhead">Month by month</h3>
+      <p class="muted small">Bars or dots are monthly values; the line is the 6-month rolling average, your trajectory. Gaps are months without data.</p>
+      <section class="grid years-grid"></section>
+      <p class="muted small footer-note years-note"></p>
+    </div>
     <p class="muted small footer-note">Data from the Garmin Connect Personal API. Not medical advice. <span id="fetched"></span></p>
   </main>
 </body>
