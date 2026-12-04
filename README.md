@@ -38,13 +38,13 @@ Copy `.env.example` to `.env` (git-ignored) and set `GARMIN_PERSONAL_API_KEY`. T
 
 ## Publish it as a live website (GitHub Pages)
 
-`build_static.py` builds a static copy of the dashboard: an `index.html`, a `data.json` holding 28 days of data and a `records.json` with your all-time bests. The 7/14/28-day switch filters that data in the browser. The workflow `.github/workflows/pages.yml` rebuilds it every 3 hours and deploys it to GitHub Pages.
+`build_static.py` builds a static copy of the dashboard: an `index.html`, a `data.json` holding 28 days of data and a `records.json` with your all-time bests. The 7/14/28-day switch filters that data in the browser. The workflow `.github/workflows/pages.yml` rebuilds it and deploys it to GitHub Pages when you run it by hand. It has no schedule and doesn't run on pushes, so the site only refreshes when you ask.
 
 One-time setup, in the repository's **Settings**:
 
 1. **Secrets and variables → Actions → New repository secret**: name it `GARMIN_PERSONAL_API_KEY` and paste your key.
 2. **Pages → Build and deployment → Source**: choose **GitHub Actions**.
-3. Make sure the workflow file is on the **default branch**: scheduled runs only start from there. Then run it once from **Actions → Garmin dashboard (GitHub Pages) → Run workflow**.
+3. Make sure the workflow file is on the **default branch**. Then run it from **Actions → Garmin dashboard (GitHub Pages) → Run workflow**.
 
 The site appears at **https://hucks2024.github.io/SGH/**.
 
@@ -54,7 +54,7 @@ Things to know:
 - The page asks search engines not to index it (`noindex`). Build with `--no-noindex` to allow indexing.
 - The key is used only inside the workflow run and is never written to the site.
 - If a run gets no data from Garmin (expired key, outage), the build fails and the previous version stays up.
-- GitHub pauses scheduled workflows in public repositories after 60 days without repository activity. Re-enable it from the Actions tab if that happens.
+- To refresh the site, run the workflow again from the Actions tab. To make it automatic, add a `schedule:` trigger back to the workflow.
 
 Build locally with `python build_static.py --out _site`, or `--demo` for made-up data. Then serve `_site/` with any static server.
 

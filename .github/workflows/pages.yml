@@ -1,18 +1,14 @@
-# Publishes the Garmin health dashboard to GitHub Pages and refreshes it every 3 hours.
+# Publishes the Garmin health dashboard to GitHub Pages. It runs only when started by hand
+# (Actions -> Garmin dashboard (GitHub Pages) -> Run workflow), so the site refreshes on request.
 #
 # One-time setup (repository Settings):
 #   1. Secrets and variables -> Actions -> New repository secret:
 #        GARMIN_PERSONAL_API_KEY = your Garmin Connect Personal API key
 #   2. Pages -> Build and deployment -> Source: GitHub Actions
-# Scheduled runs only happen from the default branch.
 name: Garmin dashboard (GitHub Pages)
 
 on:
-  schedule:
-    - cron: "17 */3 * * *"   # every 3 hours, at :17
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
