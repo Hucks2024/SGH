@@ -25,6 +25,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, ses
 from demo_client import DemoClient
 from garmin_client import GarminAuthError, GarminError, PersonalApiClient
 from garmin_service import MAX_TREND_DAYS, build_dashboard
+from records import build_records
 
 log = logging.getLogger("garmin-dashboard")
 
@@ -44,6 +45,7 @@ _load_dotenv(Path(__file__).with_name(".env"))
 
 SESSION_TTL_SECONDS = 12 * 3600
 CACHE_TTL_SECONDS = 5 * 60
+RECORDS_TTL_SECONDS = 6 * 60 * 60  # all-time records change rarely and take a few seconds to compute
 
 
 @dataclass
@@ -223,6 +225,23 @@ def create_app(config: dict | None = None) -> Flask:
             return jsonify(error=str(exc)), 502
         payload["demo"] = s.demo
         s.cache[key] = (time.time(), payload)
+        return jsonify(payload)
+
+    @app.get("/api/records")
+    def api_records():
+        s = current()
+        if not s:
+            return jsonify(error="Not signed in.", reauth=True), 401
+        hit = s.cache.get(("records",))
+        if hit and request.args.get("refresh") != "1" and time.time() - hit[0] < RECORDS_TTL_SECONDS:
+            return jsonify(hit[1])
+        try:
+            payload = build_records(s.client)
+        except GarminAuthError as exc:
+            store.delete(session.get("sid"))
+            return jsonify(error=str(exc), reauth=True), 401
+        payload["demo"] = s.demo
+        s.cache[("records",)] = (time.time(), payload)
         return jsonify(payload)
 
     @app.get("/healthz")

@@ -6,6 +6,8 @@ A small self-hosted web app that signs in with your **Garmin Connect Personal AP
 - **Trends (7, 14 or 28 days):** sleep stages, HRV against your baseline band, resting HR, steps against goal, Body Battery daily range, stress, intensity minutes.
 - **Day detail:** heart rate and Body Battery through the day, and a stress breakdown.
 - **VO2 max** history (running and cycling) and your **last 10 activities** with pace, heart rate and training effect.
+- **Running bests** tab: all-time fastest 1 km, mile, 5 km, 10 km, half and full marathon; longest run; most climbing; fastest 5 km per year; top 10 fastest 5 km; distance per year.
+- **Cycling bests** tab: longest ride, most climbing, fastest 40 km, fastest average speed, best 5 s / 1 min / 5 min / 20 min / 1 hour power, highest FTP, an all-time power curve, top 10 longest rides and distance per year.
 - Light and dark mode, plus a **Table** view on every chart for exact values and screen readers.
 
 If your watch hasn't synced recently, the dashboard shows your latest synced day and says how stale it is.
@@ -36,7 +38,7 @@ Copy `.env.example` to `.env` (git-ignored) and set `GARMIN_PERSONAL_API_KEY`. T
 
 ## Publish it as a live website (GitHub Pages)
 
-`build_static.py` builds a static copy of the dashboard: an `index.html` plus a `data.json` holding 28 days of data. The 7/14/28-day switch filters that data in the browser. The workflow `.github/workflows/pages.yml` rebuilds it every 3 hours and deploys it to GitHub Pages.
+`build_static.py` builds a static copy of the dashboard: an `index.html`, a `data.json` holding 28 days of data and a `records.json` with your all-time bests. The 7/14/28-day switch filters that data in the browser. The workflow `.github/workflows/pages.yml` rebuilds it every 3 hours and deploys it to GitHub Pages.
 
 One-time setup, in the repository's **Settings**:
 
@@ -62,8 +64,9 @@ Build locally with `python build_static.py --out _site`, or `--demo` for made-up
 | --- | --- |
 | `garmin_client.py` | Exchanges the API key for a 24-hour bearer token at `personal.connectapi.garmin.com` and calls the data endpoints. It refreshes the token automatically. |
 | `garmin_service.py` | Fetches all endpoints in parallel and normalises them into one dashboard payload. A failing endpoint only blanks its own card. |
+| `records.py` | Reads your whole running and cycling history (100 activities per request) and keeps the best of Garmin's per-activity best efforts. The API has no personal-records endpoint. Impossible values are dropped, such as GPS glitches, power-meter spikes, ski days or rides saved as runs, and a watch left recording. Older runs without split data use their average pace, marked as estimated. |
 | `build_static.py` | Builds the static site (page + `data.json`) for GitHub Pages or any static host. |
-| `app.py` | Flask app: login, logout, a CSRF-protected demo login, and `/api/dashboard?date=YYYY-MM-DD&days=14`. Results are cached for 5 minutes per session; **Refresh** bypasses the cache. |
+| `app.py` | Flask app: login, logout, a CSRF-protected demo login, and `/api/dashboard?date=YYYY-MM-DD&days=14` and `/api/records` (cached 6 hours). Results are cached for 5 minutes per session; **Refresh** bypasses the cache. |
 | `demo_client.py` | Fake client returning Garmin-shaped responses, used by demo mode and the tests. |
 | `static/`, `templates/` | Plain HTML, CSS and JS frontend. Chart.js is vendored, so there are no external requests. |
 

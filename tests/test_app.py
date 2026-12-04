@@ -140,6 +140,9 @@ def test_static_build_demo(tmp_path):
     data = json.loads((out / "data.json").read_text())
     assert data["demo"] is True and len(data["trend"]) == 28
     assert (out / "static/vendor/chart.umd.min.js").exists() and (out / ".nojekyll").exists()
+    assert 'data-records-src="records.json"' in html and 'id="panel-cycling"' in html
+    rec = json.loads((out / "records.json").read_text())
+    assert rec["running"]["records"] and rec["cycling"]["powerCurve"] and not rec["errors"]
 
 
 def test_static_build_requires_key(tmp_path):
@@ -158,3 +161,68 @@ def test_static_build_requires_key(tmp_path):
                        capture_output=True, text=True, env=env)
     assert r.returncode == 2 and "GARMIN_PERSONAL_API_KEY" in r.stderr
     assert not (tmp_path / "o").exists()
+
+
+# ---------------------------------------------------------------- records
+def _run(**kw):
+    a = {"activityId": 1, "activityName": "Run", "startTimeLocal": "2024-05-01 07:00:00",
+         "activityType": {"typeKey": "running"}, "distance": 10000, "duration": 2700,
+         "averageRunningCadenceInStepsPerMinute": 170}
+    a.update(kw)
+    return a
+
+
+def _ride(**kw):
+    a = {"activityId": 2, "activityName": "Ride", "startTimeLocal": "2024-05-01 07:00:00",
+         "activityType": {"typeKey": "cycling"}, "distance": 60000, "duration": 7200, "averageSpeed": 60000 / 7200}
+    a.update(kw)
+    return a
+
+
+def test_records_reject_impossible_activities():
+    from records import cycling_records, running_records
+
+    runs = running_records([
+        _run(activityId=1, fastestSplit_5000=1300),
+        _run(activityId=2, fastestSplit_5000=600),                      # faster than the world record
+        _run(activityId=3, distance=39000, duration=6600, averageRunningCadenceInStepsPerMinute=66),  # a ride
+        _run(activityId=4, distance=111000, duration=234000),           # watch left running
+        _run(activityId=5, activityType={"typeKey": "treadmill_running"}, fastestSplit_5000=1000),
+    ])
+    best = {r["key"]: r for r in runs["records"]}
+    assert best["fastestSplit_5000"]["activityId"] == 1 and best["fastestSplit_5000"]["value"] == 1300
+    assert best["longest"]["activityId"] == 1
+    assert runs["totals"]["count"] == 3  # runs 1, 2 (only its split is bad) and the treadmill run
+
+    rides = cycling_records([
+        _ride(activityId=10, maxAvgPower_5=900, maxAvgPower_60=500, maxAvgPower_1200=300, maxFtp=290),
+        _ride(activityId=11, maxAvgPower_1=55920, maxAvgPower_5=11212, maxAvgPower_1200=250),  # broken power meter
+        _ride(activityId=12, distance=16_256_600, averageSpeed=35.3),   # GPS junk
+        _ride(activityId=13, activityType={"typeKey": "indoor_cycling"}, distance=0, maxAvgPower_1200=320),
+        _ride(activityId=14, activityType={"typeKey": "e_bike_mountain"}, maxAvgPower_1200=400),
+    ])
+    best = {r["key"]: r for r in rides["records"]}
+    assert best["longest"]["activityId"] == 10                  # not the 16,000 km glitch or the indoor ride
+    assert best["power1200"]["activityId"] == 13                 # indoor counts for power, e-bike doesn't
+    assert best["power5"]["value"] == 900                       # the 11 kW spike is ignored
+    assert best["ftp"]["value"] == 290
+    watts = [p["watts"] for p in rides["powerCurve"]]
+    assert watts == sorted(watts, reverse=True)
+
+
+def test_run_records_estimate_from_average_only_for_verified_runs():
+    from records import running_records
+
+    r = running_records([_run(distance=10000, duration=2700)])
+    five = next(x for x in r["records"] if x["key"] == "fastestSplit_5000")
+    assert five["estimated"] and five["value"] == 1350
+    r = running_records([_run(averageRunningCadenceInStepsPerMinute=None)])
+    assert not any(x["key"] == "fastestSplit_5000" for x in r["records"])
+
+
+def test_records_api(client):
+    assert client.get("/api/records").status_code == 401
+    client.post("/login", data={"api_key": "good-key", "csrf": csrf(client)})
+    data = client.get("/api/records").get_json()
+    assert data["running"]["totals"]["count"] > 0 and data["cycling"]["powerCurve"]
+    assert {"running", "cycling", "errors", "fetchedAt"} <= set(data)

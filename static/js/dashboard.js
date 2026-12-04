@@ -1,4 +1,5 @@
-/* Garmin health dashboard: fetches /api/dashboard and renders tiles, charts and tables. */
+/* Garmin health dashboard: fetches /api/dashboard (and /api/records for the Running and
+   Cycling tabs) and renders tiles, charts and tables. */
 (function () {
   "use strict";
 
@@ -119,6 +120,8 @@
     renderCharts(d);
     renderStressBreakdown(d);
     renderActivities(d);
+    // Records may have rendered before the profile (and its units) arrived.
+    if (rec.data && currentTab() !== "health") renderRecords(currentTab(), rec.data);
   }
 
   // ------------------------------------------------------------------ tiles
@@ -595,7 +598,230 @@
     box.querySelectorAll("tr").forEach((tr) => [1, 2].forEach((i) => tr.children[i] && tr.children[i].classList.remove("num")));
   }
 
+  // ------------------------------------------------------------------ records (Running / Cycling tabs)
+  const RECORDS_SRC = document.body.dataset.recordsSrc || null;
+  const rec = { data: null, loading: null, charts: [] };
+
+  const fmtTime = (sec) => {
+    if (sec == null) return "–";
+    const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+  };
+  const fmtPace = (secPerMetre) => {
+    const per = secPerMetre * (units() === "imperial" ? 1609.344 : 1000);
+    return `${fmtTime(per)} /${units() === "imperial" ? "mi" : "km"}`;
+  };
+  const fmtSpeed = (ms) => `${nf1.format(ms * (units() === "imperial" ? 2.23694 : 3.6))} ${units() === "imperial" ? "mph" : "km/h"}`;
+  const fmtClimb = (m) => (m == null ? "–" : units() === "imperial" ? `${fmtInt(m * 3.28084)} ft` : `${fmtInt(m)} m`);
+  const fmtDistLong = (m) => (units() === "imperial" ? `${fmtInt(m / 1609.344)} mi` : `${fmtInt(m / 1000)} km`);
+  const fmtPowerDur = (sec) => (sec < 60 ? `${sec} s` : sec < 3600 ? `${sec / 60} min` : `${sec / 3600} h`);
+  const recDate = (iso) => (iso ? fmtDay(iso, { day: "numeric", month: "short", year: "numeric" }) : "");
+  const garminLink = (ref, text) => {
+    if (!ref.activityId) return el("span", null, text);
+    const a = el("a", null, text);
+    a.href = `https://connect.garmin.com/modern/activity/${encodeURIComponent(ref.activityId)}`;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.title = "Open in Garmin Connect";
+    return a;
+  };
+
+  function recordValue(r) {
+    switch (r.kind) {
+      case "time": return [fmtTime(r.value), r.metres ? fmtPace(r.value / r.metres) : null];
+      case "duration": return [fmtHM(r.value), null];
+      case "distance": return [fmtDist(r.value), null];
+      case "elevation": return [fmtClimb(r.value), null];
+      case "speed": return [fmtSpeed(r.value), null];
+      case "power": return [`${fmtInt(r.value)} W`, null];
+      default: return [String(r.value), null];
+    }
+  }
+
+  async function loadRecords(refresh = false) {
+    if (rec.data && !refresh) return rec.data;
+    if (rec.loading && !refresh) return rec.loading;
+    const url = RECORDS_SRC ? `${RECORDS_SRC}?t=${Date.now()}` : `/api/records${refresh ? "?refresh=1" : ""}`;
+    rec.loading = (async () => {
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401 && body.reauth) { window.location.href = "/login"; return null; }
+      if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
+      rec.data = body;
+      return body;
+    })();
+    try { return await rec.loading; } finally { rec.loading = null; }
+  }
+
+  async function showRecords(sport, refresh = false) {
+    const panel = $(`#panel-${sport}`);
+    const errBox = $(".records-error", panel);
+    errBox.hidden = true;
+    if (!rec.data || refresh) {
+      $(".records-totals", panel).replaceChildren(...Array.from({ length: 4 }, () => el("div", "skeleton")));
+      $(".records-sub", panel).textContent = "Going through your whole activity history…";
+    }
+    try {
+      const data = await loadRecords(refresh);
+      if (!data || currentTab() !== sport) return;
+      renderRecords(sport, data);
+    } catch (err) {
+      errBox.replaceChildren(el("span", "status-icon", "!"), el("span", null, `Couldn't load your records: ${err.message}`));
+      errBox.hidden = false;
+      $(".records-sub", panel).textContent = "";
+      $(".records-totals", panel).replaceChildren();
+    } finally {
+      $(".records-totals", panel).setAttribute("aria-busy", "false");
+    }
+  }
+
+  function renderRecords(sport, data) {
+    rec.charts.forEach((c) => c.destroy());
+    rec.charts = [];
+    const panel = $(`#panel-${sport}`);
+    const d = data[sport];
+    const noun = sport === "running" ? "runs" : "rides";
+    if (!d || !d.totals.count) {
+      const msg = data.errors && data.errors[sport] ? `Couldn't load your ${noun}: ${data.errors[sport]}` : `No ${noun} found in your Garmin history.`;
+      $(".records-sub", panel).textContent = "";
+      $(".records-totals", panel).replaceChildren();
+      $(".records-grid", panel).replaceChildren(el("div", "empty", msg));
+      panel.querySelectorAll(".grid").forEach((g) => { g.hidden = true; });
+      return;
+    }
+    panel.querySelectorAll(".grid").forEach((g) => { g.hidden = false; });
+    $(".records-sub", panel).textContent = `All time, from ${fmtInt(d.totals.count)} ${noun} since ${d.totals.since}`;
+
+    // Totals
+    $(".records-totals", panel).replaceChildren(
+      tile({ label: sport === "running" ? "Runs" : "Rides", value: fmtInt(d.totals.count), sub: `since ${d.totals.since}` }),
+      tile({ label: "Total distance", value: fmtDistLong(d.totals.distanceM) }),
+      tile({ label: "Total time", value: fmtInt(d.totals.seconds / 3600), unit: "h" }),
+      tile({ label: "Total climbing", value: fmtClimb(d.totals.elevationGain) }),
+    );
+
+    // Record cards
+    const grid = $(".records-grid", panel);
+    grid.replaceChildren(...d.records.map((r) => {
+      const card = el("article", "record");
+      const [main, sub] = recordValue(r);
+      card.append(el("div", "record-label", r.label), el("div", "record-value", main));
+      if (sub) card.append(el("div", "record-sub", sub));
+      const meta = el("div", "record-meta");
+      meta.append(garminLink(r, r.activityName), document.createTextNode(` · ${recDate(r.date)}`));
+      card.append(meta);
+      if (r.estimated) card.append(el("div", "record-note", "From the run's average pace (older watch, no split data)"));
+      return card;
+    }));
+
+    const p = palette();
+    // Main chart: fastest 5 km per year, or the power curve.
+    if (sport === "running") {
+      const years = d.byYear.filter((y) => y.best5kSec);
+      const card = $('[data-rchart="best5k"]', panel);
+      const cfg = {
+        type: "line",
+        data: { labels: years.map((y) => y.year), datasets: [line("Fastest 5 km", years.map((y) => y.best5kSec), p.s1, { pointRadius: 4, pointBackgroundColor: p.s1, pointBorderColor: p.surface, pointBorderWidth: 2, spanGaps: false })] },
+        options: baseOptions(p, { tooltipLabel: (c) => ` ${fmtTime(c.parsed.y)} (${fmtPace(c.parsed.y / 5000)})` }),
+      };
+      cfg.options.scales.y.ticks.callback = (v) => fmtTime(v);
+      mountRecordChart(card, {
+        config: cfg,
+        table: { columns: ["Year", "Fastest 5 km", "Pace"], rows: years.map((y) => [y.year, fmtTime(y.best5kSec), fmtPace(y.best5kSec / 5000)]) },
+        emptyText: "No 5 km efforts recorded",
+      });
+    } else {
+      const card = $('[data-rchart="power"]', panel);
+      const pc = d.powerCurve;
+      const cfg = {
+        type: "line",
+        data: { datasets: [line("Best power", pc.map((x) => ({ x: x.seconds, y: x.watts })), p.s2, { pointRadius: 3, pointBackgroundColor: p.s2, tension: 0.2, fill: { target: "origin", above: wash(p.s2, 0.1) } })] },
+        options: baseOptions(p, { tooltipLabel: (c) => ` ${fmtInt(c.parsed.y)} W`, yMin: 0 }),
+      };
+      cfg.options.scales.x = {
+        type: "logarithmic", grid: { display: false }, border: { color: p.axis },
+        min: pc.length ? pc[0].seconds : 1, max: pc.length ? pc[pc.length - 1].seconds : 3600,
+        afterBuildTicks: (axis) => { axis.ticks = pc.filter((x) => [5, 10, 30, 60, 300, 1200, 3600, 18000].includes(x.seconds)).map((x) => ({ value: x.seconds })); },
+        ticks: { color: p.text, maxRotation: 0, autoSkip: true, autoSkipPadding: 10, callback: (v) => fmtPowerDur(v) },
+      };
+      cfg.options.plugins.tooltip.callbacks.title = (items) => fmtPowerDur(items[0].parsed.x);
+      cfg.options.scales.y.beginAtZero = true;
+      mountRecordChart(card, {
+        config: cfg,
+        table: { columns: ["Duration", "Best power", "Ride", "Date"], rows: pc.map((x) => [fmtPowerDur(x.seconds), `${fmtInt(x.watts)} W`, x.activityName, recDate(x.date)]) },
+        emptyText: "No rides with a power meter",
+      });
+    }
+
+    // Distance per year
+    const yearsCard = $('[data-rchart="years"]', panel);
+    const toUnit = (m) => Math.round(units() === "imperial" ? m / 1609.344 : m / 1000);
+    const unitName = units() === "imperial" ? "mi" : "km";
+    mountRecordChart(yearsCard, {
+      config: {
+        type: "bar",
+        data: { labels: d.byYear.map((y) => y.year), datasets: [bar("Distance", d.byYear.map((y) => toUnit(y.distanceM)), p.s1)] },
+        options: baseOptions(p, { tooltipLabel: (c) => ` ${fmtInt(c.parsed.y)} ${unitName} · ${fmtInt(d.byYear[c.dataIndex].count)} ${noun}` }),
+      },
+      table: { columns: ["Year", sport === "running" ? "Runs" : "Rides", `Distance (${unitName})`], rows: d.byYear.map((y) => [y.year, fmtInt(y.count), fmtInt(toUnit(y.distanceM))]) },
+    });
+
+    // Top 10 table
+    const top = $(".records-top", panel);
+    $("h3", top).textContent = sport === "running" ? "Top 10 fastest 5 km" : "Top 10 longest rides";
+    $("p", top).textContent = sport === "running" ? "Best 5 km effort within each run" : "Outdoor rides, by distance";
+    const body = $(".card-body", top);
+    if (!d.top.length) { body.replaceChildren(el("div", "empty", "Nothing to rank yet")); return; }
+    const table = sport === "running"
+      ? buildTable(["#", "Run", "Date", "5 km time", "Pace", "Run distance"], d.top.map((t) => [t.rank, "", recDate(t.date), fmtTime(t.seconds), fmtPace(t.seconds / 5000), fmtDist(t.distanceM)]))
+      : buildTable(["#", "Ride", "Date", "Distance", "Time", "Climbing"], d.top.map((t) => [t.rank, "", recDate(t.date), fmtDist(t.distanceM), fmtHM(t.seconds), fmtClimb(t.elevationGain)]));
+    table.querySelectorAll("tbody tr").forEach((tr, i) => {
+      tr.children[1].replaceChildren(garminLink(d.top[i], d.top[i].activityName));
+      [1, 2].forEach((c) => tr.children[c].classList.remove("num"));
+    });
+    table.querySelectorAll("thead th").forEach((th, i) => { if (i === 1 || i === 2) th.classList.remove("num"); });
+    body.replaceChildren(table);
+
+    const notes = sport === "running"
+      ? "Treadmill runs, and activities whose numbers can't be a run (ski days, rides saved as runs, a watch left recording), are left out."
+      : "E-bike rides are left out. Indoor rides count for power but not for distance or speed. Rides with impossible speeds or power-meter spikes are ignored.";
+    $(".records-note", panel).textContent = `${notes} Records are computed from Garmin's best efforts within each activity. Updated ${new Date(data.fetchedAt).toLocaleString()}.`;
+  }
+
+  function mountRecordChart(card, opts) {
+    const before = state.charts.length;
+    mountChart(card, opts);
+    // mountChart registers in state.charts; move it to the records list so health re-renders leave it alone.
+    rec.charts.push(...state.charts.splice(before));
+  }
+
+  // ------------------------------------------------------------------ tabs
+  const TABS = ["health", "running", "cycling"];
+  const currentTab = () => {
+    const t = location.hash.replace("#", "");
+    return TABS.includes(t) ? t : "health";
+  };
+  function showTab(focus = false) {
+    const tab = currentTab();
+    TABS.forEach((t) => {
+      const link = $(`#tab-${t}`), panel = $(`#panel-${t}`);
+      const on = t === tab;
+      link.setAttribute("aria-selected", String(on));
+      link.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+      if (on && focus) link.focus();
+    });
+    document.querySelectorAll(".health-only").forEach((n) => { n.hidden = tab !== "health"; });
+    if (tab === "health") state.charts.forEach((c) => c.resize());
+    else showRecords(tab);
+  }
+
   // ------------------------------------------------------------------ controls
+  function rerender() {
+    if (state.data) render();
+    if (rec.data && currentTab() !== "health") renderRecords(currentTab(), rec.data);
+  }
+
   function init() {
     document.querySelectorAll(".segmented button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -608,15 +834,28 @@
     if (!dateInput) { /* static build has no date picker */ }
     else dateInput.max = new Date().toISOString().slice(0, 10);
     if (dateInput) dateInput.addEventListener("change", () => { state.endDate = dateInput.value || null; load(); });
-    $("#refresh").addEventListener("click", () => load(true));
+    $("#refresh").addEventListener("click", () => {
+      if (currentTab() === "health") load(true);
+      else showRecords(currentTab(), true);
+    });
+    window.addEventListener("hashchange", () => showTab());
+    const tabLinks = TABS.map((t) => $(`#tab-${t}`));
+    tabLinks.forEach((a, i) => a.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      location.hash = TABS[(i + step + TABS.length) % TABS.length];
+      showTab(true);
+    }));
     $("#theme-toggle").addEventListener("click", () => {
       const root = document.documentElement;
       const dark = root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
       root.setAttribute("data-theme", dark ? "light" : "dark");
       try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch (e) { /* ignore */ }
-      if (state.data) render();
+      rerender();
     });
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (state.data) render(); });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
+    showTab();
     load();
   }
 

@@ -156,3 +156,31 @@ th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table { max-height: 240px; overflow: auto; }
 .footer-note { margin-top: 20px; }
+
+/* ---------------------------------------------------------------- tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 0 0 18px; overflow-x: auto; }
+.tabs a { padding: 9px 14px; color: var(--text-secondary); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs a:hover { color: var(--text-primary); }
+.tabs a[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); font-weight: 600; }
+.tabs a:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+[hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------- records */
+.records-totals .tile { min-height: 0; }
+.subhead { font-size: 15px; margin: 4px 0 10px; }
+.records-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, calc(50% - 6px)), 1fr)); gap: 12px; margin-bottom: 20px; }
+.record { min-width: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); display: grid; gap: 3px; align-content: start; }
+.record-label { color: var(--text-secondary); font-size: 13px; }
+.record-value { font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.record-sub { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.record-meta { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.record-note { font-size: 11px; color: var(--text-secondary); font-style: italic; }
+.record-meta a, .records-top a { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+.record-meta a:hover, .records-top a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
+.records-top .card-body { margin-top: 0; }
+@media (max-width: 680px) {
+  .records-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record { padding: 10px 12px; }
+  .record-value, .records-totals .tile-value { font-size: 21px; }
+  .record-meta { white-space: normal; }
+}

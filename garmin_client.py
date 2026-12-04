@@ -165,5 +165,11 @@ class PersonalApiClient:
         return self.get("/activitylist-service/activities/search/activities",
                         {"start": 0, "limit": limit})
 
+    def search_activities(self, activity_type: str | None = None, start: int = 0, limit: int = 100) -> Any:
+        params: dict[str, Any] = {"start": start, "limit": limit}
+        if activity_type:
+            params["activityType"] = activity_type
+        return self.get("/activitylist-service/activities/search/activities", params)
+
     def profile_settings(self) -> Any:
         return self.get("/userprofile-service/userprofile/settings")

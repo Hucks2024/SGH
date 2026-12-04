@@ -153,3 +153,36 @@ class DemoClient:
                         "aerobicTrainingEffect": 3.1, "activityTrainingLoad": 90,
                         "trainingEffectLabel": "AEROBIC_BASE"})
         return out
+
+    def search_activities(self, activity_type=None, start=0, limit=100):
+        """Made-up history: ~3 runs and ~4 rides a week for four years."""
+        total = {"running": 600, "cycling": 800}.get(activity_type or "", 0)
+        out = []
+        for i in range(start, min(start + limit, total)):
+            r = _rng("hist", activity_type, i)
+            when = datetime.combine(self.today, datetime.min.time()) - timedelta(days=i * (7 / 3 if activity_type == "running" else 7 / 4), hours=-7)
+            if activity_type == "running":
+                dist = r.choice([5000, 6000, 8000, 10000, 12000, 21100])
+                pace = r.uniform(255, 330) * (1 + i / 4000)  # s/km, slowly faster over time
+                a = {"distance": dist, "duration": dist / 1000 * pace, "averageSpeed": 1000 / pace,
+                     "elevationGain": r.uniform(10, 150), "activityType": {"typeKey": "running"},
+                     "fastestSplit_1000": pace * 0.92, "fastestSplit_1609": pace * 1.609 * 0.94,
+                     "fastestSplit_5000": pace * 5 * 0.97 if dist >= 5000 else None,
+                     "fastestSplit_10000": pace * 10 * 0.99 if dist >= 10000 else None,
+                     "fastestSplit_21098": pace * 21.0975 if dist >= 21098 else None}
+            else:
+                dist = r.uniform(15000, 110000)
+                speed = r.uniform(6.5, 8.8)
+                ftp = 230 + r.uniform(-15, 15)
+                a = {"distance": dist, "duration": dist / speed, "averageSpeed": speed,
+                     "elevationGain": dist / 1000 * r.uniform(4, 14), "activityType": {"typeKey": "cycling"},
+                     "fastestSplit_40000": 40000 / speed * 0.97 if dist >= 40000 else None, "maxFtp": round(ftp)}
+                for sec, mult in [(1, 3.6), (2, 3.4), (5, 3.0), (10, 2.5), (20, 2.0), (30, 1.8), (60, 1.5), (120, 1.3),
+                                  (300, 1.15), (600, 1.07), (1200, 1.03), (1800, 0.99), (3600, 0.95)]:
+                    if dist / speed >= sec:
+                        a[f"maxAvgPower_{sec}"] = round(ftp * mult * r.uniform(0.85, 1.0))
+            a.update({"activityId": 50000 + i + (0 if activity_type == "running" else 100000),
+                      "activityName": "Demo run" if activity_type == "running" else "Demo ride",
+                      "startTimeLocal": when.strftime("%Y-%m-%d %H:%M:%S")})
+            out.append(a)
+        return out

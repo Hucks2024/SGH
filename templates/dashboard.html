@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -18,14 +18,14 @@
       <span id="who" class="muted"></span>
     </div>
     <div class="controls" role="toolbar" aria-label="Dashboard controls">
-      <div class="segmented" role="radiogroup" aria-label="Trend range">
+      <div class="segmented health-only" role="radiogroup" aria-label="Trend range">
         <button type="button" role="radio" data-days="7" aria-checked="false">7 days</button>
         <button type="button" role="radio" data-days="14" aria-checked="true">14 days</button>
         <button type="button" role="radio" data-days="{{ max_days }}" aria-checked="false">{{ max_days }} days</button>
       </div>
       {% if not static_src %}
       <label class="sr-only" for="end-date">Show data up to</label>
-      <input type="date" id="end-date">
+      <input type="date" id="end-date" class="health-only">
       {% endif %}
       <button type="button" class="btn btn-ghost" id="refresh" title="{{ 'Reload the latest published data' if static_src else 'Fetch fresh data from Garmin' }}">Refresh</button>
       <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
@@ -45,6 +45,13 @@
     <div id="banner" class="alert alert-warning" role="status" hidden></div>
     <div id="error" class="alert alert-error" role="alert" hidden></div>
 
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="true">Health</a>
+      <a role="tab" href="#running" id="tab-running" aria-controls="panel-running" aria-selected="false" tabindex="-1">Running bests</a>
+      <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
+    </nav>
+
+    <div id="panel-health" role="tabpanel" aria-labelledby="tab-health">
     <section aria-labelledby="overview-h">
       <div class="section-head">
         <h2 id="overview-h">Overview</h2>
@@ -93,6 +100,39 @@
         <div class="card-body table-wrap"></div>
       </article>
     </section>
+    </div>
+
+    {% for sport, noun in [("running", "runs"), ("cycling", "rides")] %}
+    <div id="panel-{{ sport }}" class="records-panel" role="tabpanel" aria-labelledby="tab-{{ sport }}" hidden>
+      <div class="section-head">
+        <h2>{{ "Running" if sport == "running" else "Cycling" }} bests</h2>
+        <p class="muted records-sub"></p>
+      </div>
+      <div class="records-error alert alert-error" role="alert" hidden></div>
+      <div class="tiles records-totals" aria-busy="true"></div>
+      <h3 class="subhead">All-time records</h3>
+      <div class="records-grid"></div>
+      <section class="grid">
+        {% if sport == "running" %}
+        <article class="card span-2" data-rchart="best5k">
+          <header><h3>Fastest 5 km by year</h3><p class="muted">Best 5 km effort each year (lower is faster)</p></header>
+        </article>
+        {% else %}
+        <article class="card span-2" data-rchart="power">
+          <header><h3>Power curve</h3><p class="muted">Best average power for each duration, all time</p></header>
+        </article>
+        {% endif %}
+        <article class="card" data-rchart="years">
+          <header><h3>Distance per year</h3><p class="muted">Total distance of {{ noun }} each year</p></header>
+        </article>
+        <article class="card span-3 records-top">
+          <header><h3></h3><p class="muted"></p></header>
+          <div class="card-body table-wrap"></div>
+        </article>
+      </section>
+      <p class="muted small footer-note records-note"></p>
+    </div>
+    {% endfor %}
     <p class="muted small footer-note">Data from the Garmin Connect Personal API. Not medical advice. <span id="fetched"></span></p>
   </main>
 </body>
