@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Health dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Health dashboard</span>
+    </div>
+    <h1>Sign in with Garmin Connect</h1>
+    <p class="muted">Paste your Garmin Connect <strong>Personal API key</strong>. It stays on this server and is never stored in your browser.</p>
+
+    {% if error %}
+    <div class="alert alert-error" role="alert"><span class="status-icon" aria-hidden="true">!</span>{{ error }}</div>
+    {% endif %}
+
+    {% if server_key %}
+    <form method="post" action="{{ url_for('login') }}" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="use_server_key" value="1">
+      {% if needs_password %}
+      <label for="password">Dashboard password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">Continue with saved Garmin key</button>
+    </form>
+    <div class="divider"><span>or use a different key</span></div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="api_key">Personal API key</label>
+      <input id="api_key" name="api_key" type="password" autocomplete="off" spellcheck="false"
+             placeholder="GCDC_…" required {% if not server_key %}autofocus{% endif %}>
+      <button class="btn {{ 'btn-secondary' if server_key else 'btn-primary' }}" type="submit">Sign in</button>
+    </form>
+
+    <details class="help">
+      <summary>Where do I get a Personal API key?</summary>
+      <ol>
+        <li>Open <a href="https://connect.garmin.com/" target="_blank" rel="noopener">Garmin Connect</a> in a browser and sign in.</li>
+        <li>Go to your profile settings, then <strong>Personal API Key</strong>, and generate a key.</li>
+        <li>Copy it straight away (Garmin only shows it once) and paste it above.</li>
+      </ol>
+      <p class="muted small">See Garmin's <a href="https://developer.garmin.com/gc-developer-program/personal/personal-faq/" target="_blank" rel="noopener">Personal API FAQ</a>. Keys last one year; deleting the key in Garmin Connect revokes access instantly.</p>
+    </details>
+
+    {% if demo_enabled %}
+    <form method="post" action="{{ url_for('login_demo') }}" class="demo-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn-link" type="submit">Try it with demo data instead</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

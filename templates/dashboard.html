@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if not static_src %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+  <title>Health dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+</head>
+<body{% if static_src %} data-static-src="{{ static_src }}"{% endif %}>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Health dashboard</span>
+      <span id="who" class="muted"></span>
+    </div>
+    <div class="controls" role="toolbar" aria-label="Dashboard controls">
+      <div class="segmented" role="radiogroup" aria-label="Trend range">
+        <button type="button" role="radio" data-days="7" aria-checked="false">7 days</button>
+        <button type="button" role="radio" data-days="14" aria-checked="true">14 days</button>
+        <button type="button" role="radio" data-days="{{ max_days }}" aria-checked="false">{{ max_days }} days</button>
+      </div>
+      {% if not static_src %}
+      <label class="sr-only" for="end-date">Show data up to</label>
+      <input type="date" id="end-date">
+      {% endif %}
+      <button type="button" class="btn btn-ghost" id="refresh" title="{{ 'Reload the latest published data' if static_src else 'Fetch fresh data from Garmin' }}">Refresh</button>
+      <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
+      {% if not static_src %}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">Sign out</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="page">
+    {% if demo %}
+    <div class="alert alert-info" role="status"><span class="status-icon" aria-hidden="true">i</span>You're viewing made-up demo data. Sign out and sign in with your Garmin key to see your own.</div>
+    {% endif %}
+    <div id="banner" class="alert alert-warning" role="status" hidden></div>
+    <div id="error" class="alert alert-error" role="alert" hidden></div>
+
+    <section aria-labelledby="overview-h">
+      <div class="section-head">
+        <h2 id="overview-h">Overview</h2>
+        <p id="asof" class="muted"></p>
+      </div>
+      <div id="tiles" class="tiles" aria-busy="true"></div>
+    </section>
+
+    <section class="grid">
+      <article class="card span-2" data-chart="sleep">
+        <header><h3>Sleep</h3><p class="muted">Hours by stage per night</p></header>
+      </article>
+      <article class="card" data-chart="hrv">
+        <header><h3>Heart rate variability</h3><p class="muted">Overnight average (ms) with your baseline range</p></header>
+      </article>
+      <article class="card" data-chart="rhr">
+        <header><h3>Resting heart rate</h3><p class="muted">Beats per minute</p></header>
+      </article>
+      <article class="card" data-chart="steps">
+        <header><h3>Steps</h3><p class="muted">Daily steps against your goal</p></header>
+      </article>
+      <article class="card" data-chart="battery">
+        <header><h3>Body Battery</h3><p class="muted">Daily low to high</p></header>
+      </article>
+      <article class="card" data-chart="stress">
+        <header><h3>Stress</h3><p class="muted">Average daily stress level (0–100)</p></header>
+      </article>
+      <article class="card" data-chart="intensity">
+        <header><h3>Intensity minutes</h3><p class="muted">Moderate + 2× vigorous, per day</p></header>
+      </article>
+      <article class="card span-2" data-chart="hrday">
+        <header><h3>Heart rate <span class="day-label"></span></h3><p class="muted">Through the day, beats per minute</p></header>
+      </article>
+      <article class="card" data-chart="bbday">
+        <header><h3>Body Battery <span class="day-label"></span></h3><p class="muted">Energy level through the day</p></header>
+      </article>
+      <article class="card" id="stress-breakdown">
+        <header><h3>Stress breakdown <span class="day-label"></span></h3><p class="muted">Share of measured time</p></header>
+        <div class="card-body"></div>
+      </article>
+      <article class="card" data-chart="vo2">
+        <header><h3>VO2 max</h3><p class="muted">Running and cycling estimates, last 6 months</p></header>
+      </article>
+      <article class="card span-3" id="activities">
+        <header><h3>Recent activities</h3><p class="muted">Your last 10 workouts</p></header>
+        <div class="card-body table-wrap"></div>
+      </article>
+    </section>
+    <p class="muted small footer-note">Data from the Garmin Connect Personal API. Not medical advice. <span id="fetched"></span></p>
+  </main>
+</body>
+</html>

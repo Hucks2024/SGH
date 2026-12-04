@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+instance/
+*.pyc
+.pytest_cache/
+docs-preview/

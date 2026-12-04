@@ -1,0 +1,84 @@
+# Garmin health dashboard
+
+A small self-hosted web app that signs in with your **Garmin Connect Personal API key** and shows your current health at a glance:
+
+- **Overview tiles:** sleep score, overnight HRV (with status and baseline), resting heart rate, Body Battery, stress, steps, weekly intensity minutes, VO2 max with fitness age, weight and respiration. Each tile compares against your average for the period.
+- **Trends (7, 14 or 28 days):** sleep stages, HRV against your baseline band, resting HR, steps against goal, Body Battery daily range, stress, intensity minutes.
+- **Day detail:** heart rate and Body Battery through the day, and a stress breakdown.
+- **VO2 max** history (running and cycling) and your **last 10 activities** with pace, heart rate and training effect.
+- Light and dark mode, plus a **Table** view on every chart for exact values and screen readers.
+
+If your watch hasn't synced recently, the dashboard shows your latest synced day and says how stale it is.
+
+## Setup
+
+Requires Python 3.10+.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Open http://127.0.0.1:5000 and paste your Personal API key.
+
+### Getting a Personal API key
+
+In Garmin Connect (web), go to your profile settings, then **Personal API Key**, and generate one. Copy it immediately: Garmin only shows it once. Keys last a year, and deleting the key in Garmin Connect revokes access straight away. See Garmin's [Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
+
+### Optional: one-click sign-in
+
+Copy `.env.example` to `.env` (git-ignored) and set `GARMIN_PERSONAL_API_KEY`. The login page then offers **Continue with saved Garmin key**. If anyone else can reach the server, also set `DASHBOARD_PASSWORD`.
+
+### Demo mode
+
+**Try it with demo data** on the login page shows made-up numbers, so you can explore without a key. Set `DEMO_ENABLED=0` to hide it.
+
+## Publish it as a live website (GitHub Pages)
+
+`build_static.py` builds a static copy of the dashboard: an `index.html` plus a `data.json` holding 28 days of data. The 7/14/28-day switch filters that data in the browser. The workflow `.github/workflows/pages.yml` rebuilds it every 3 hours and deploys it to GitHub Pages.
+
+One-time setup, in the repository's **Settings**:
+
+1. **Secrets and variables → Actions → New repository secret**: name it `GARMIN_PERSONAL_API_KEY` and paste your key.
+2. **Pages → Build and deployment → Source**: choose **GitHub Actions**.
+3. Make sure the workflow file is on the **default branch**: scheduled runs only start from there. Then run it once from **Actions → Garmin dashboard (GitHub Pages) → Run workflow**.
+
+The site appears at **https://hucks2024.github.io/SGH/**.
+
+Things to know:
+
+- **Everything on the page is public**, including activity names, which contain place names, and start times. The data lives only in the Pages deployment, not in the git history.
+- The page asks search engines not to index it (`noindex`). Build with `--no-noindex` to allow indexing.
+- The key is used only inside the workflow run and is never written to the site.
+- If a run gets no data from Garmin (expired key, outage), the build fails and the previous version stays up.
+- GitHub pauses scheduled workflows in public repositories after 60 days without repository activity. Re-enable it from the Actions tab if that happens.
+
+Build locally with `python build_static.py --out _site`, or `--demo` for made-up data. Then serve `_site/` with any static server.
+
+## How it works
+
+| File | Role |
+| --- | --- |
+| `garmin_client.py` | Exchanges the API key for a 24-hour bearer token at `personal.connectapi.garmin.com` and calls the data endpoints. It refreshes the token automatically. |
+| `garmin_service.py` | Fetches all endpoints in parallel and normalises them into one dashboard payload. A failing endpoint only blanks its own card. |
+| `build_static.py` | Builds the static site (page + `data.json`) for GitHub Pages or any static host. |
+| `app.py` | Flask app: login, logout, a CSRF-protected demo login, and `/api/dashboard?date=YYYY-MM-DD&days=14`. Results are cached for 5 minutes per session; **Refresh** bypasses the cache. |
+| `demo_client.py` | Fake client returning Garmin-shaped responses, used by demo mode and the tests. |
+| `static/`, `templates/` | Plain HTML, CSS and JS frontend. Chart.js is vendored, so there are no external requests. |
+
+### Security notes
+
+- The API key and bearer token live **only in server memory**. The browser gets a random session id in an HttpOnly, SameSite cookie, and the key never reaches the browser or the API responses.
+- Sessions expire after 12 hours and are cleared on restart. Set `FLASK_SECRET_KEY` to keep cookies valid across restarts, but you'll still need to sign in again.
+- The server binds to `127.0.0.1` by default. To expose it, put it behind HTTPS and set `SESSION_COOKIE_SECURE=1` and `DASHBOARD_PASSWORD`.
+- A strict Content-Security-Policy is set (`'self'` only).
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Data comes from the Garmin Connect Personal API. This app is not medical advice.
