@@ -25,6 +25,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, ses
 from demo_client import DemoClient
 from garmin_client import GarminAuthError, GarminError, PersonalApiClient
 from garmin_service import MAX_TREND_DAYS, build_dashboard
+from calendar_data import build_calendar
 from history import build_history
 from records import build_records
 
@@ -262,6 +263,30 @@ def create_app(config: dict | None = None) -> Flask:
         payload["demo"] = s.demo
         s.cache[("history",)] = (time.time(), payload)
         return jsonify(payload)
+
+    @app.get("/api/calendar")
+    def api_calendar():
+        s = current()
+        if not s:
+            return jsonify(error="Not signed in.", reauth=True), 401
+        hit = s.cache.get(("calendar",))
+        if hit and request.args.get("refresh") != "1" and time.time() - hit[0] < CACHE_TTL_SECONDS:
+            return jsonify(hit[1])
+        try:
+            payload = build_calendar(s.client, None)
+        except GarminAuthError as exc:
+            store.delete(session.get("sid"))
+            return jsonify(error=str(exc), reauth=True), 401
+        payload["demo"] = s.demo
+        s.cache[("calendar",)] = (time.time(), payload)
+        return jsonify(payload)
+
+    @app.get("/plan.json")
+    def plan_json():
+        src = Path(__file__).resolve().parent / "plan.json"
+        if src.exists():
+            return app.response_class(src.read_text(encoding="utf-8"), mimetype="application/json")
+        return jsonify(sessions=[])
 
     @app.get("/healthz")
     def healthz():

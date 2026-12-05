@@ -30,8 +30,32 @@ from app import _load_dotenv, create_app  # noqa: E402
 from demo_client import DemoClient  # noqa: E402
 from garmin_client import GarminError, PersonalApiClient  # noqa: E402
 from garmin_service import MAX_TREND_DAYS, build_dashboard  # noqa: E402
+from calendar_data import build_calendar  # noqa: E402
 from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
+
+
+def _plan_json(demo: bool, activities: list) -> str:
+    """The published plan.json for the site. Real builds keep the repo's plan;
+    demo builds seed a sample so the calendar isn't empty."""
+    if not demo:
+        src = HERE / "plan.json"
+        if src.exists():
+            return src.read_text(encoding="utf-8")
+        return json.dumps({"sessions": []})
+    from datetime import timedelta
+    sessions = []
+    today = date.today()
+    # Some planned sessions that line up with recent demo activities, and a few ahead.
+    for i, (off, sport, title, km, mn) in enumerate([
+        (-9, "running", "Easy run", 8, 45), (-7, "cycling", "Endurance ride", 40, 90),
+        (-5, "running", "Intervals 5×1km", 9, 50), (-3, "strength", "Gym – legs", None, 45),
+        (-1, "cycling", "Tempo ride", 35, 75), (0, "running", "Recovery jog", 5, 30),
+        (2, "cycling", "Long ride", 90, 180), (4, "running", "Threshold 4×8min", 10, 55),
+    ]):
+        sessions.append({"date": (today + timedelta(days=off)).isoformat(), "sport": sport,
+                         "title": title, "km": km, "min": mn, "notes": ""})
+    return json.dumps({"sessions": sessions}, indent=2)
 
 
 def main() -> int:
@@ -90,6 +114,11 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         history = {"months": [], "metrics": [], "errors": {"all": str(exc)}}
     history["demo"] = demo
+    try:
+        calendar = build_calendar(client, end)
+    except Exception as exc:  # noqa: BLE001
+        calendar = {"activities": [], "errors": {"all": str(exc)}}
+    calendar["demo"] = demo
 
     out = Path(args.out).resolve()
     if out.exists():
@@ -99,7 +128,8 @@ def main() -> int:
     app = create_app({"SERVER_API_KEY": "", "DASHBOARD_PASSWORD": ""})
     with app.test_request_context("/"):
         html = app.jinja_env.get_template("dashboard.html").render(
-            demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", history_src="history.json", csrf_token=lambda: "",
+            demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", history_src="history.json",
+            calendar_src="calendar.json", plan_src="plan.json", csrf_token=lambda: "",
             url_for=lambda endpoint, filename=None, **_: f"static/{filename}",
         )
     if args.noindex:
@@ -108,10 +138,13 @@ def main() -> int:
     (out / "data.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     (out / "records.json").write_text(json.dumps(records, separators=(",", ":")), encoding="utf-8")
     (out / "history.json").write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
+    (out / "calendar.json").write_text(json.dumps(calendar, separators=(",", ":")), encoding="utf-8")
+    (out / "plan.json").write_text(_plan_json(demo, calendar["activities"]), encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"Built {out} for {payload['anchorDate']} ({len(payload['activities'])} activities, "
           f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'}; "
-          f"5-year view: {len(history['metrics'])} measures, errors: {history['errors'] or 'none'})")
+          f"5-year view: {len(history['metrics'])} measures; "
+          f"calendar: {len(calendar['activities'])} activities, errors: {history['errors'] or calendar['errors'] or 'none'})")
     return 0
 
 

@@ -1,0 +1,100 @@
+"""Recent activities in a compact shape for the Shux Calendar.
+
+The calendar ticks off planned sessions when a matching Garmin activity exists
+on the same day. It needs every sport (walks, swims, strength), not just the
+running and cycling the records tabs use, so it reads the recent all-sport
+activity feed and boils each one down to what the calendar matches on.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, datetime, timezone
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+RECENT_LIMIT = 400  # ~a year or more of sessions, plenty for a training calendar
+PAGE = 100          # the activity feed rejects large limits (HTTP 500); page it like records.py
+
+# Canonical sport -> the Garmin typeKeys that belong to it. The canonical names
+# match the sports the calendar UI plans against.
+_CATEGORY = {
+    "running": ("running", "treadmill_running", "trail_running", "track_running", "virtual_run", "ultra_run"),
+    "cycling": ("cycling", "road_biking", "mountain_biking", "gravel_cycling", "indoor_cycling",
+                "virtual_ride", "e_bike_fitness", "e_bike_mountain", "cyclocross"),
+    "swimming": ("lap_swimming", "open_water_swimming", "swimming"),
+    "walking": ("walking", "hiking", "casual_walking", "speed_walking"),
+    "strength": ("strength_training", "indoor_cardio", "pilates", "yoga", "mobility",
+                 "bouldering", "rock_climbing"),
+}
+
+
+def category_of(type_key: str | None) -> str:
+    t = (type_key or "").lower()
+    for cat, keys in _CATEGORY.items():
+        if t in keys:
+            return cat
+    for cat, keys in _CATEGORY.items():  # loose prefix match for new sub-types
+        if any(t.startswith(k.split("_")[0]) for k in keys):
+            return cat
+    return "other"
+
+
+def normalize_for_calendar(activities: Any) -> list[dict]:
+    out: list[dict] = []
+    for a in activities or []:
+        if not isinstance(a, dict):
+            continue
+        day = str(a.get("startTimeLocal") or "")[:10]
+        if not day:
+            continue
+        out.append({
+            "id": a.get("activityId"),
+            "date": day,
+            "name": a.get("activityName") or "Activity",
+            "type": (a.get("activityType") or {}).get("typeKey"),
+            "category": category_of((a.get("activityType") or {}).get("typeKey")),
+            "distanceM": round(a.get("distance") or 0) or None,
+            "durationSec": round(a.get("duration") or 0) or None,
+            "elevationGain": round(a.get("elevationGain") or 0) or None,
+            "avgHR": a.get("averageHR"),
+            "load": a.get("activityTrainingLoad"),
+            "aerobicTE": a.get("aerobicTrainingEffect"),
+            "calories": a.get("calories"),
+        })
+    out.sort(key=lambda a: a["date"], reverse=True)
+    return out
+
+
+def _fetch_page(client: Any, start: int, count: int) -> list:
+    # Prefer the generic search feed (all sports); fall back to activities(limit).
+    if hasattr(client, "search_activities"):
+        return client.search_activities(activity_type=None, start=start, limit=count) or []
+    return client.activities(count) or []
+
+
+def build_calendar(client: Any, end: date | None = None, limit: int = RECENT_LIMIT) -> dict:
+    """Recent activities for the calendar. With `end`, days after it are dropped."""
+    errors: dict[str, str] = {}
+    raw: list[dict] = []
+    try:
+        for start in range(0, limit, PAGE):
+            page = _fetch_page(client, start, min(PAGE, limit - start))
+            raw.extend(r for r in page if isinstance(r, dict))
+            if len(page) < PAGE:
+                break
+    except Exception as exc:  # noqa: BLE001 - the calendar still works with planned-only data
+        log.warning("Calendar activities failed: %s", exc)
+        if not raw:
+            errors["activities"] = str(exc)
+    acts = normalize_for_calendar(raw)
+    if end:
+        cut = end.isoformat()
+        acts = [a for a in acts if a["date"] <= cut]
+    return {
+        "activities": acts,
+        "endDate": end.isoformat() if end else None,
+        "errors": errors,
+        "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }

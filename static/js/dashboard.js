@@ -940,8 +940,273 @@
     $(".years-note", panel).textContent = notes.join(" ");
   }
 
+  // ------------------------------------------------------------------ Shux Calendar
+  const CALENDAR_SRC = document.body.dataset.calendarSrc || null;
+  const PLAN_SRC = document.body.dataset.planSrc || null;
+  const PLAN_KEY = "shux-plan-v1";
+  const cal = { month: null, activities: null, published: [], plan: null, loading: null, loaded: false };
+
+  const SPORTS = {
+    running: { label: "Running", short: "Run", cat: "running", var: "--series-1" },
+    cycling: { label: "Cycling", short: "Ride", cat: "cycling", var: "--series-2" },
+    swimming: { label: "Swimming", short: "Swim", cat: "swimming", var: "--series-3" },
+    strength: { label: "Strength", short: "Gym", cat: "strength", var: "--series-4" },
+    walking: { label: "Walking", short: "Walk", cat: "walking", var: "--muted-series" },
+  };
+  const sportColor = (key) => css((SPORTS[key] || SPORTS.strength).var);
+  const catToSport = (c) => Object.keys(SPORTS).find((k) => SPORTS[k].cat === c) || "strength";
+
+  const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayISO = () => isoOf(new Date());
+  const firstOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const uid = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+  // ---- plan storage: a browser working copy, seeded from the published plan.json ----
+  function readStored() {
+    try { const r = localStorage.getItem(PLAN_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+  }
+  function writeStored(sessions) {
+    cal.plan = sessions;
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(sessions)); } catch (e) { /* private mode: in-memory only */ }
+  }
+  function normSession(s) {
+    if (!s || !s.date || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return null;
+    return {
+      id: s.id || uid(), date: s.date,
+      sport: SPORTS[s.sport] ? s.sport : catToSport(s.sport),
+      title: String(s.title || "").slice(0, 80),
+      notes: String(s.notes || "").slice(0, 500),
+      km: s.km != null && s.km !== "" ? Number(s.km) : null,
+      min: s.min != null && s.min !== "" ? Number(s.min) : null,
+    };
+  }
+  const parsePlan = (raw) => (Array.isArray(raw) ? raw : (raw && raw.sessions) || []).map(normSession).filter(Boolean);
+
+  async function loadCalendar(refresh = false) {
+    if (cal.loaded && !refresh) return;
+    if (cal.loading && !refresh) return cal.loading;
+    const actUrl = CALENDAR_SRC ? `${CALENDAR_SRC}?t=${Date.now()}` : `/api/calendar${refresh ? "?refresh=1" : ""}`;
+    const planUrl = PLAN_SRC || "plan.json";
+    cal.loading = (async () => {
+      const [actRes, planRes] = await Promise.all([
+        fetch(actUrl, { headers: { Accept: "application/json" } }),
+        fetch(`${planUrl}?t=${Date.now()}`, { headers: { Accept: "application/json" } }).catch(() => null),
+      ]);
+      const body = await actRes.json().catch(() => ({}));
+      if (actRes.status === 401 && body.reauth) { window.location.href = "/login"; return; }
+      if (!actRes.ok) throw new Error(body.error || `Request failed (${actRes.status})`);
+      cal.activities = body.activities || [];
+      cal.endDate = body.endDate || null;
+      cal.fetchedAt = body.fetchedAt;
+      try { cal.published = planRes && planRes.ok ? parsePlan(await planRes.json()) : []; } catch (e) { cal.published = []; }
+      const stored = readStored();
+      cal.plan = stored ? parsePlan(stored) : cal.published.slice();
+      cal.loaded = true;
+    })();
+    try { await cal.loading; } finally { cal.loading = null; }
+  }
+
+  async function showCalendar(refresh = false) {
+    const panel = $("#panel-calendar");
+    $(".cal-error", panel).hidden = true;
+    if (!cal.month) cal.month = firstOfMonth(new Date());
+    if (!cal.loaded || refresh) $(".cal-summary", panel).replaceChildren(...Array.from({ length: 4 }, () => el("div", "skeleton")));
+    try {
+      await loadCalendar(refresh);
+      if (currentTab() !== "calendar") return;
+      renderCalendar();
+    } catch (err) {
+      const box = $(".cal-error", panel);
+      box.replaceChildren(el("span", "status-icon", "!"), el("span", null, `Couldn't load your calendar: ${err.message}`));
+      box.hidden = false;
+    } finally {
+      $(".cal-summary", panel).setAttribute("aria-busy", "false");
+    }
+  }
+
+  // ---- matching planned sessions to Garmin activities ----
+  function dayView(iso) {
+    const planned = cal.plan.filter((s) => s.date === iso);
+    const acts = (cal.activities || []).filter((a) => a.date === iso).slice();
+    const used = new Set();
+    const items = planned.map((s) => {
+      const i = acts.findIndex((a, idx) => !used.has(idx) && a.category === SPORTS[s.sport].cat);
+      if (i >= 0) used.add(i);
+      return { session: s, activity: i >= 0 ? acts[i] : null };
+    });
+    const extras = acts.filter((_, i) => !used.has(i));
+    return { items, extras };
+  }
+
+  function renderCalendar() {
+    const panel = $("#panel-calendar");
+    const month = cal.month;
+    $("#cal-title").textContent = month.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    const head = $(".cal-weekhead", panel);
+    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    head.replaceChildren(...names.map((n) => el("div", "cal-weekhead-cell", n)));
+
+    const grid = $(".cal-grid", panel);
+    grid.replaceChildren();
+    const start = firstOfMonth(month);
+    const offset = (start.getDay() + 6) % 7;            // Monday-first
+    const gridStart = new Date(start); gridStart.setDate(1 - offset);
+    const today = todayISO();
+    const end = cal.endDate;                            // completion only known up to here
+    let mStat = { planned: 0, done: 0, missed: 0, planKm: 0, doneKm: 0, planMin: 0, doneMin: 0, extras: 0 };
+
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(gridStart); d.setDate(gridStart.getDate() + i);
+      const iso = isoOf(d);
+      const inMonth = d.getMonth() === month.getMonth();
+      const cell = el("div", "cal-cell");
+      cell.setAttribute("role", "gridcell");
+      if (!inMonth) cell.classList.add("cal-out");
+      if (iso === today) cell.classList.add("cal-today");
+      const hd = el("div", "cal-date");
+      hd.append(el("span", null, String(d.getDate())));
+      const addBtn = el("button", "cal-dayadd", "+");
+      addBtn.type = "button"; addBtn.title = "Add a session"; addBtn.setAttribute("aria-label", `Add a session on ${iso}`);
+      addBtn.addEventListener("click", (e) => { e.stopPropagation(); openSession({ date: iso }); });
+      hd.append(addBtn);
+      cell.append(hd);
+
+      const { items, extras } = dayView(iso);
+      items.forEach(({ session, activity }) => {
+        const known = iso <= (end || today);
+        const status = activity ? "done" : (known && iso < today ? "missed" : (iso === today ? "today" : "planned"));
+        if (inMonth) {
+          mStat.planned++; mStat.planKm += session.km || 0; mStat.planMin += session.min || 0;
+          if (activity) { mStat.done++; mStat.doneKm += (activity.distanceM || 0) / 1000; mStat.doneMin += (activity.durationSec || 0) / 60; }
+          else if (status === "missed") mStat.missed++;
+        }
+        cell.append(sessionChip(session, activity, status));
+      });
+      extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
+
+      cell.addEventListener("click", () => openSession({ date: iso }));
+      grid.append(cell);
+    }
+
+    renderCalSummary(panel, mStat);
+    const notes = [];
+    if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
+    notes.push("Your plan is saved in this browser. Use Export to publish it. Sessions tick off automatically when a Garmin activity of the same sport lands on the day.");
+    if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
+    $(".cal-note", panel).textContent = notes.join(" ");
+  }
+
+  function sessionChip(session, activity, status) {
+    const chip = el("button", `cal-chip cal-${status}`);
+    chip.type = "button";
+    chip.style.setProperty("--sport", sportColor(session.sport));
+    const title = session.title || SPORTS[session.sport].label;
+    const mark = el("span", "cal-mark", status === "done" ? "✓" : status === "missed" ? "✗" : "○");
+    const label = el("span", "cal-chip-label", title);
+    chip.append(mark, label);
+    const target = [session.km ? fmtDist(session.km * 1000) : null, session.min ? `${session.min}m` : null].filter(Boolean).join(" · ");
+    const actual = activity ? [activity.distanceM ? fmtDist(activity.distanceM) : null, activity.durationSec ? fmtHM(activity.durationSec) : null].filter(Boolean).join(" · ") : null;
+    const meta = activity ? actual : target;
+    if (meta) chip.append(el("span", "cal-chip-meta", meta));
+    chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? ` — done: ${actual}` : status === "missed" ? " — not done" : ""}`;
+    chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
+    return chip;
+  }
+
+  function extraChip(a) {
+    const chip = el("div", "cal-chip cal-extra");
+    chip.style.setProperty("--sport", sportColor(catToSport(a.category)));
+    chip.append(el("span", "cal-mark", "✓"), el("span", "cal-chip-label", a.name || humanize(a.type)));
+    const meta = [a.distanceM ? fmtDist(a.distanceM) : null, a.durationSec ? fmtHM(a.durationSec) : null].filter(Boolean).join(" · ");
+    if (meta) chip.append(el("span", "cal-chip-meta", meta));
+    chip.title = `Unplanned: ${a.name} (${meta})`;
+    return chip;
+  }
+
+  function renderCalSummary(panel, s) {
+    const pct = s.planned ? Math.round((s.done / s.planned) * 100) : null;
+    const t = [
+      tile({ label: "Planned this month", value: fmtInt(s.planned), sub: `${s.done} done · ${s.missed} missed` }),
+      tile({ label: "Compliance", value: pct == null ? "–" : `${pct}%`, sub: s.extras ? `plus ${s.extras} unplanned` : "of planned sessions" }),
+      tile({ label: "Distance", value: fmtDist(s.doneKm * 1000), sub: `of ${fmtDist(s.planKm * 1000)} planned` }),
+      tile({ label: "Time", value: fmtHM(s.doneMin * 60), sub: `of ${fmtHM(s.planMin * 60)} planned` }),
+    ];
+    t.forEach((x) => x.classList.add("years-tile"));
+    $(".cal-summary", panel).replaceChildren(...t);
+  }
+
+  // ---- add / edit ----
+  function openSession(data) {
+    const dlg = $("#cal-dialog");
+    const existing = data && data.id ? cal.plan.find((x) => x.id === data.id) : null;
+    $("#cal-form-title").textContent = existing ? "Edit session" : "New session";
+    $("#f-id").value = existing ? existing.id : "";
+    $("#f-date").value = (existing || data).date || todayISO();
+    $("#f-sport").value = (existing && existing.sport) || "running";
+    $("#f-title").value = existing ? existing.title : "";
+    $("#f-km").value = existing && existing.km != null ? existing.km : "";
+    $("#f-min").value = existing && existing.min != null ? existing.min : "";
+    $("#f-notes").value = existing ? existing.notes : "";
+    $("#f-delete").hidden = !existing;
+    dlg.showModal();
+  }
+  function saveSession() {
+    const s = normSession({
+      id: $("#f-id").value || null, date: $("#f-date").value, sport: $("#f-sport").value,
+      title: $("#f-title").value, km: $("#f-km").value, min: $("#f-min").value, notes: $("#f-notes").value,
+    });
+    if (!s) return;
+    const plan = cal.plan.filter((x) => x.id !== s.id);
+    plan.push(s);
+    writeStored(plan);
+    $("#cal-dialog").close();
+    renderCalendar();
+  }
+  function deleteSession() {
+    const id = $("#f-id").value;
+    if (id) writeStored(cal.plan.filter((x) => x.id !== id));
+    $("#cal-dialog").close();
+    renderCalendar();
+  }
+
+  function openJson(mode) {
+    const dlg = $("#cal-json"), text = $("#cal-json-text"), ok = $("#cal-json-ok");
+    if (mode === "export") {
+      $("#cal-json-title").textContent = "Export plan";
+      $("#cal-json-help").textContent = "Copy this and save it as plan.json in the repo to publish the plan for every device.";
+      text.value = JSON.stringify({ sessions: cal.plan.map(({ id, ...r }) => r) }, null, 2);
+      text.readOnly = true; ok.hidden = true;
+      dlg.showModal(); text.select();
+    } else {
+      $("#cal-json-title").textContent = "Import plan";
+      $("#cal-json-help").textContent = "Paste a plan JSON. This replaces the plan in this browser.";
+      text.value = ""; text.readOnly = false; ok.hidden = false;
+      dlg.showModal(); text.focus();
+    }
+  }
+
+  function initCalendar() {
+    $("#cal-prev").addEventListener("click", () => { cal.month = addMonths(cal.month, -1); renderCalendar(); });
+    $("#cal-next").addEventListener("click", () => { cal.month = addMonths(cal.month, 1); renderCalendar(); });
+    $("#cal-today").addEventListener("click", () => { cal.month = firstOfMonth(new Date()); renderCalendar(); });
+    $("#cal-add").addEventListener("click", () => openSession({ date: todayISO() }));
+    $("#cal-form").addEventListener("submit", (e) => { e.preventDefault(); saveSession(); });
+    $("#f-cancel").addEventListener("click", () => $("#cal-dialog").close());
+    $("#f-delete").addEventListener("click", deleteSession);
+    $("#cal-export").addEventListener("click", () => openJson("export"));
+    $("#cal-import").addEventListener("click", () => openJson("import"));
+    $("#cal-json-cancel").addEventListener("click", () => $("#cal-json").close());
+    $("#cal-json-ok").addEventListener("click", () => {
+      try { writeStored(parsePlan(JSON.parse($("#cal-json-text").value))); $("#cal-json").close(); renderCalendar(); }
+      catch (e) { $("#cal-json-help").textContent = `That isn't valid JSON: ${e.message}`; }
+    });
+    $("#cal-reset").addEventListener("click", () => { writeStored(cal.published.slice()); renderCalendar(); });
+  }
+
   // ------------------------------------------------------------------ tabs
-  const TABS = ["health", "running", "cycling", "years"];
+  const TABS = ["health", "running", "cycling", "years", "calendar"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : "health";
@@ -959,6 +1224,7 @@
     document.querySelectorAll(".health-only").forEach((n) => { n.hidden = tab !== "health"; });
     if (tab === "health") state.charts.forEach((c) => c.resize());
     else if (tab === "years") showYears();
+    else if (tab === "calendar") showCalendar();
     else showRecords(tab);
   }
 
@@ -967,6 +1233,7 @@
     if (state.data) render();
     if (rec.data && ["running", "cycling"].includes(currentTab())) renderRecords(currentTab(), rec.data);
     if (yrs.data && currentTab() === "years") renderYears(yrs.data);
+    if (cal.loaded && currentTab() === "calendar") renderCalendar();
   }
 
   function init() {
@@ -984,6 +1251,7 @@
     $("#refresh").addEventListener("click", () => {
       if (currentTab() === "health") load(true);
       else if (currentTab() === "years") showYears(true);
+      else if (currentTab() === "calendar") showCalendar(true);
       else showRecords(currentTab(), true);
     });
     window.addEventListener("hashchange", () => showTab());
@@ -1003,6 +1271,7 @@
       rerender();
     });
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
+    initCalendar();
     showTab();
     load();
   }

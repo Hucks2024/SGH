@@ -155,7 +155,21 @@ class DemoClient:
         return out
 
     def search_activities(self, activity_type=None, start=0, limit=100):
-        """Made-up history: ~3 runs and ~4 rides a week for four years."""
+        """Made-up history. activity_type=None is the mixed all-sport feed the
+        calendar reads; a sport name gives that sport's long history."""
+        if activity_type is None:
+            kinds = [("Morning Run", "running", 8200, 2700), ("Commute Ride", "cycling", 15400, 2400),
+                     ("Lunch Walk", "walking", 3100, 2100), ("Strength", "strength_training", 0, 2900),
+                     ("Evening Ride", "cycling", 24000, 3600), ("Easy Run", "running", 6000, 2100)]
+            out = []
+            for i in range(start, min(start + limit, 400)):
+                name, typ, dist, dur = kinds[i % len(kinds)]
+                when = datetime.combine(self.today, datetime.min.time()) - timedelta(days=i // 2, hours=-7 - (i % 2) * 9)
+                out.append({"activityId": 2000 + i, "activityName": name, "activityType": {"typeKey": typ},
+                            "startTimeLocal": when.strftime("%Y-%m-%d %H:%M:%S"), "duration": dur,
+                            "distance": dist, "calories": dur // 6, "averageHR": 138,
+                            "elevationGain": 40, "aerobicTrainingEffect": 3.1, "activityTrainingLoad": 90})
+            return out
         total = {"running": 600, "cycling": 800}.get(activity_type or "", 0)
         out = []
         for i in range(start, min(start + limit, total)):

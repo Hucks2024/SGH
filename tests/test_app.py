@@ -258,3 +258,27 @@ def test_history_api(client):
     assert client.get("/api/history").status_code == 401
     client.post("/login", data={"api_key": "good-key", "csrf": csrf(client)})
     assert client.get("/api/history").get_json()["metrics"]
+
+
+def test_calendar_categories_match_ui():
+    from calendar_data import build_calendar, category_of, normalize_for_calendar
+
+    # The UI plans against these names; category_of must return exactly them.
+    assert category_of("virtual_run") == "running"
+    assert category_of("gravel_cycling") == "cycling"
+    assert category_of("open_water_swimming") == "swimming"
+    assert category_of("hiking") == "walking"
+    assert category_of("yoga") == "strength"
+    assert category_of("skiing") == "other"
+
+    acts = normalize_for_calendar([
+        {"activityId": 1, "startTimeLocal": "2026-12-05 07:00:00",
+         "activityType": {"typeKey": "treadmill_running"}, "distance": 5000, "duration": 1800},
+        {"activityId": 2, "startTimeLocal": "", "activityType": {"typeKey": "cycling"}},  # no date: dropped
+    ])
+    assert len(acts) == 1 and acts[0]["category"] == "running"
+
+    cal = build_calendar(DemoClient(), date.today())
+    assert cal["activities"] and not cal["errors"]
+    assert {"running", "cycling"} <= {a["category"] for a in cal["activities"]}
+    assert all(a["date"] <= date.today().isoformat() for a in cal["activities"])

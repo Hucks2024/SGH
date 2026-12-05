@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -50,6 +50,7 @@
       <a role="tab" href="#running" id="tab-running" aria-controls="panel-running" aria-selected="false" tabindex="-1">Running bests</a>
       <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
       <a role="tab" href="#years" id="tab-years" aria-controls="panel-years" aria-selected="false" tabindex="-1">5 years</a>
+      <a role="tab" href="#calendar" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">Shux Calendar</a>
     </nav>
 
     <div id="panel-health" role="tabpanel" aria-labelledby="tab-health">
@@ -149,6 +150,70 @@
       <section class="grid years-grid"></section>
       <p class="muted small footer-note years-note"></p>
     </div>
+
+    <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+      <div class="cal-toolbar">
+        <div class="cal-nav">
+          <button type="button" class="btn btn-ghost" id="cal-prev" aria-label="Previous month">‹</button>
+          <h2 id="cal-title" aria-live="polite">Shux Calendar</h2>
+          <button type="button" class="btn btn-ghost" id="cal-next" aria-label="Next month">›</button>
+          <button type="button" class="btn btn-ghost" id="cal-today">Today</button>
+        </div>
+        <div class="cal-actions">
+          <button type="button" class="btn btn-primary" id="cal-add">+ Session</button>
+          <button type="button" class="btn btn-ghost" id="cal-export" title="Copy the plan as JSON to publish it">Export</button>
+          <button type="button" class="btn btn-ghost" id="cal-import" title="Paste a plan as JSON">Import</button>
+          <button type="button" class="btn btn-ghost" id="cal-reset" title="Replace the browser copy with the published plan">Reset</button>
+        </div>
+      </div>
+      <div class="cal-error alert alert-error" role="alert" hidden></div>
+      <div class="tiles cal-summary" aria-busy="true"></div>
+      <div class="cal-weekhead" aria-hidden="true"></div>
+      <div class="cal-grid" role="grid" aria-label="Training calendar"></div>
+      <p class="muted small footer-note cal-note"></p>
+    </div>
+
+    <dialog id="cal-dialog" class="cal-dialog">
+      <form method="dialog" id="cal-form">
+        <h3 id="cal-form-title">Session</h3>
+        <input type="hidden" id="f-id">
+        <label>Date<input type="date" id="f-date" required></label>
+        <label>Sport
+          <select id="f-sport">
+            <option value="running">Running</option>
+            <option value="cycling">Cycling</option>
+            <option value="swimming">Swimming</option>
+            <option value="strength">Strength / other</option>
+            <option value="walking">Walking / hiking</option>
+          </select>
+        </label>
+        <label>Title<input type="text" id="f-title" maxlength="80" placeholder="e.g. Threshold intervals"></label>
+        <div class="cal-form-row">
+          <label>Target distance (km)<input type="number" id="f-km" min="0" step="0.1"></label>
+          <label>Target time (min)<input type="number" id="f-min" min="0" step="1"></label>
+        </div>
+        <label>Notes<textarea id="f-notes" rows="3" maxlength="500" placeholder="Warm up, 4×8 min at 250 W…"></textarea></label>
+        <div class="cal-form-actions">
+          <button type="button" class="btn btn-ghost" id="f-delete">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" id="f-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="f-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="cal-json" class="cal-dialog">
+      <form method="dialog">
+        <h3 id="cal-json-title">Plan JSON</h3>
+        <p class="muted small" id="cal-json-help"></p>
+        <textarea id="cal-json-text" rows="12" spellcheck="false"></textarea>
+        <div class="cal-form-actions">
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" id="cal-json-cancel">Close</button>
+          <button type="button" class="btn btn-primary" id="cal-json-ok" hidden>Load</button>
+        </div>
+      </form>
+    </dialog>
     <p class="muted small footer-note">Data from the Garmin Connect Personal API. Not medical advice. <span id="fetched"></span></p>
   </main>
 </body>

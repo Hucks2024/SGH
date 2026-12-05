@@ -190,3 +190,55 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .years-explain { margin: -4px 0 10px; }
 .years-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) { .years-grid { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- Shux Calendar */
+.cal-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-nav h2 { margin: 0 6px; min-width: 9ch; }
+.cal-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-summary { margin-bottom: 16px; }
+.cal-weekhead { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; }
+.cal-weekhead-cell { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-cell { min-height: 112px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; overflow: hidden; }
+.cal-cell:hover { border-color: var(--axis); }
+.cal-out { background: transparent; opacity: 0.55; }
+.cal-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-date { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cal-today .cal-date { color: var(--accent); font-weight: 700; }
+.cal-dayadd { opacity: 0; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; border-radius: 4px; }
+.cal-cell:hover .cal-dayadd, .cal-dayadd:focus-visible { opacity: 1; }
+.cal-dayadd:hover { color: var(--accent); background: var(--accent-wash); }
+.cal-chip { width: 100%; text-align: left; border: 0; cursor: pointer; border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 11px; line-height: 1.25; display: grid; grid-template-columns: auto 1fr; column-gap: 5px; align-items: baseline; background: color-mix(in srgb, var(--sport) 14%, var(--surface-1)); color: var(--text-primary); border-left: 3px solid var(--sport); }
+.cal-chip-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip-meta { grid-column: 2; color: var(--text-secondary); font-size: 10px; font-variant-numeric: tabular-nums; }
+.cal-mark { font-weight: 700; }
+.cal-done { background: color-mix(in srgb, var(--good-text) 15%, var(--surface-1)); border-left-color: var(--good-text); }
+.cal-done .cal-mark { color: var(--good-text); }
+.cal-missed { opacity: 0.85; border-left-style: dashed; }
+.cal-missed .cal-mark { color: var(--bad-text); }
+.cal-today-chip .cal-mark, .cal-planned .cal-mark { color: var(--sport); }
+.cal-extra { cursor: default; background: transparent; border: 1px dashed var(--border); border-left: 3px solid var(--sport); opacity: 0.8; }
+.cal-extra .cal-mark { color: var(--good-text); }
+.cal-dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); padding: 20px; max-width: 440px; width: calc(100% - 32px); box-shadow: var(--shadow); }
+.cal-dialog::backdrop { background: rgba(0,0,0,0.45); }
+.cal-dialog h3 { margin: 0 0 14px; }
+.cal-dialog label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+.cal-dialog input, .cal-dialog select, .cal-dialog textarea { width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2, var(--bg)); color: var(--text-primary); font: inherit; }
+.cal-dialog textarea { resize: vertical; }
+.cal-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cal-form-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cal-form-actions .spacer { flex: 1; }
+#cal-json-text { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+@media (max-width: 760px) {
+  .cal-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .cal-cell { min-height: 92px; }
+  .cal-chip-meta { display: none; }
+}
+@media (max-width: 560px) {
+  .cal-grid, .cal-weekhead { gap: 3px; }
+  .cal-cell { min-height: 68px; padding: 3px; border-radius: 7px; }
+  .cal-chip { font-size: 0; padding: 3px; grid-template-columns: 1fr; }
+  .cal-mark { font-size: 11px; }
+  .cal-chip-label { font-size: 0; }
+}
