@@ -322,7 +322,9 @@ def build_dashboard(client: Any, end: date, days: int = 14, snap_to_latest: bool
             "timeZone": profile.get("timeZone"),
         },
         "today": summaries.get(anchor),
-        "sleep": sleeps.get(anchor),
+        # Sleep falls back to the most recent night, so the card shows the last
+        # sleep even when the anchor day's sleep hasn't synced yet.
+        "sleep": sleeps.get(anchor) or (sleeps[max(sleeps)] if sleeps else None),
         "hrv": hrvs.get(anchor) or (hrvs[max(hrvs)] if hrvs else None),
         "weeklyIntensityMinutes": sum(t["intensityMinutes"] or 0 for t in week),
         "vo2max": normalize_vo2(raw.get("vo2")),

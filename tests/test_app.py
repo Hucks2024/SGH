@@ -282,3 +282,17 @@ def test_calendar_categories_match_ui():
     assert cal["activities"] and not cal["errors"]
     assert {"running", "cycling"} <= {a["category"] for a in cal["activities"]}
     assert all(a["date"] <= date.today().isoformat() for a in cal["activities"])
+
+
+def test_sleep_falls_back_to_last_night():
+    from datetime import date as _date
+
+    class NoRecentSleep(DemoClient):
+        def sleep_summaries(self, start, end):
+            rows = super().sleep_summaries(start, end)
+            cut = (end - timedelta(days=2)).isoformat()
+            return [r for r in rows if r.get("calendarDate", "") <= cut]  # nothing for the last 2 days
+
+    d = build_dashboard(NoRecentSleep(), _date.today(), 14)
+    assert d["sleep"] is not None                       # still shows a sleep...
+    assert d["sleep"]["date"] <= (_date.today() - timedelta(days=2)).isoformat()  # ...the most recent one

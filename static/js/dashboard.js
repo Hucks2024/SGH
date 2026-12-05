@@ -181,7 +181,9 @@
 
     tiles.push(tile({
       label: "Sleep score", value: s && s.score != null ? fmtInt(s.score) : "–",
-      sub: s ? [`${fmtHM(s.totalSec)} asleep${s.quality ? " · " + humanize(s.quality) : ""}`, deltaNode(s.score, "sleepScore", true)] : "No sleep recorded",
+      sub: s ? [`${fmtHM(s.totalSec)} asleep${s.quality ? " · " + humanize(s.quality) : ""}`,
+               s.date && s.date !== d.anchorDate ? `Last sleep: ${fmtDay(s.date)}` : null,
+               deltaNode(s.score, "sleepScore", true)] : "No sleep recorded",
       spark: series("sleepScore"),
     }));
 
