@@ -159,12 +159,14 @@
           <button type="button" class="btn btn-ghost" id="cal-next" aria-label="Next month">›</button>
           <button type="button" class="btn btn-ghost" id="cal-today">Today</button>
         </div>
+        {% if not static_src %}
         <div class="cal-actions">
           <button type="button" class="btn btn-primary" id="cal-add">+ Session</button>
           <button type="button" class="btn btn-ghost" id="cal-export" title="Copy the plan as JSON to publish it">Export</button>
           <button type="button" class="btn btn-ghost" id="cal-import" title="Paste a plan as JSON">Import</button>
           <button type="button" class="btn btn-ghost" id="cal-reset" title="Replace the browser copy with the published plan">Reset</button>
         </div>
+        {% endif %}
       </div>
       <div class="cal-error alert alert-error" role="alert" hidden></div>
       <div class="tiles cal-summary" aria-busy="true"></div>
@@ -173,6 +175,7 @@
       <p class="muted small footer-note cal-note"></p>
     </div>
 
+    {% if not static_src %}
     <dialog id="cal-dialog" class="cal-dialog">
       <form method="dialog" id="cal-form">
         <h3 id="cal-form-title">Session</h3>
@@ -214,6 +217,7 @@
         </div>
       </form>
     </dialog>
+    {% endif %}
     <p class="muted small footer-note">Data from the Garmin Connect Personal API. Not medical advice. <span id="fetched"></span></p>
   </main>
 </body>

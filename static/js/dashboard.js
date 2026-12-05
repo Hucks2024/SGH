@@ -944,6 +944,7 @@
   const CALENDAR_SRC = document.body.dataset.calendarSrc || null;
   const PLAN_SRC = document.body.dataset.planSrc || null;
   const PLAN_KEY = "shux-plan-v1";
+  const CAL_READONLY = !!STATIC_SRC;  // the published site shows the plan from plan.json; editing is app-only
   const cal = { month: null, activities: null, published: [], plan: null, loading: null, loaded: false };
 
   const SPORTS = {
@@ -1000,7 +1001,7 @@
       cal.endDate = body.endDate || null;
       cal.fetchedAt = body.fetchedAt;
       try { cal.published = planRes && planRes.ok ? parsePlan(await planRes.json()) : []; } catch (e) { cal.published = []; }
-      const stored = readStored();
+      const stored = CAL_READONLY ? null : readStored();
       cal.plan = stored ? parsePlan(stored) : cal.published.slice();
       cal.loaded = true;
     })();
@@ -1067,10 +1068,12 @@
       if (iso === today) cell.classList.add("cal-today");
       const hd = el("div", "cal-date");
       hd.append(el("span", null, String(d.getDate())));
-      const addBtn = el("button", "cal-dayadd", "+");
-      addBtn.type = "button"; addBtn.title = "Add a session"; addBtn.setAttribute("aria-label", `Add a session on ${iso}`);
-      addBtn.addEventListener("click", (e) => { e.stopPropagation(); openSession({ date: iso }); });
-      hd.append(addBtn);
+      if (!CAL_READONLY) {
+        const addBtn = el("button", "cal-dayadd", "+");
+        addBtn.type = "button"; addBtn.title = "Add a session"; addBtn.setAttribute("aria-label", `Add a session on ${iso}`);
+        addBtn.addEventListener("click", (e) => { e.stopPropagation(); openSession({ date: iso }); });
+        hd.append(addBtn);
+      }
       cell.append(hd);
 
       const { items, extras } = dayView(iso);
@@ -1086,21 +1089,23 @@
       });
       extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
 
-      cell.addEventListener("click", () => openSession({ date: iso }));
+      if (!CAL_READONLY) cell.addEventListener("click", () => openSession({ date: iso }));
       grid.append(cell);
     }
 
     renderCalSummary(panel, mStat);
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
-    notes.push("Your plan is saved in this browser. Use Export to publish it. Sessions tick off automatically when a Garmin activity of the same sport lands on the day.");
+    notes.push(CAL_READONLY
+      ? "This is your published plan. Sessions tick off automatically when a Garmin activity of the same sport lands on the day. Edit the plan in the app."
+      : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off automatically when a Garmin activity of the same sport lands on the day.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
   }
 
   function sessionChip(session, activity, status) {
-    const chip = el("button", `cal-chip cal-${status}`);
-    chip.type = "button";
+    const chip = el(CAL_READONLY ? "div" : "button", `cal-chip cal-${status}`);
+    if (!CAL_READONLY) chip.type = "button";
     chip.style.setProperty("--sport", sportColor(session.sport));
     const title = session.title || SPORTS[session.sport].label;
     const mark = el("span", "cal-mark", status === "done" ? "✓" : status === "missed" ? "✗" : "○");
@@ -1111,7 +1116,7 @@
     const meta = activity ? actual : target;
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? ` — done: ${actual}` : status === "missed" ? " — not done" : ""}`;
-    chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
+    if (!CAL_READONLY) { chip.style.cursor = "pointer"; chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); }); }
     return chip;
   }
 
@@ -1191,6 +1196,7 @@
     $("#cal-prev").addEventListener("click", () => { cal.month = addMonths(cal.month, -1); renderCalendar(); });
     $("#cal-next").addEventListener("click", () => { cal.month = addMonths(cal.month, 1); renderCalendar(); });
     $("#cal-today").addEventListener("click", () => { cal.month = firstOfMonth(new Date()); renderCalendar(); });
+    if (CAL_READONLY) return;  // the published site has no editing controls
     $("#cal-add").addEventListener("click", () => openSession({ date: todayISO() }));
     $("#cal-form").addEventListener("submit", (e) => { e.preventDefault(); saveSession(); });
     $("#f-cancel").addEventListener("click", () => $("#cal-dialog").close());
