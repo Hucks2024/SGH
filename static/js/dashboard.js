@@ -1089,7 +1089,7 @@
       });
       extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
 
-      if (!CAL_READONLY) cell.addEventListener("click", () => openSession({ date: iso }));
+      cell.addEventListener("click", () => (CAL_READONLY ? openDay(iso) : openSession({ date: iso })));
       grid.append(cell);
     }
 
@@ -1116,12 +1116,14 @@
     const meta = activity ? actual : target;
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? ` — done: ${actual}` : status === "missed" ? " — not done" : ""}`;
-    if (!CAL_READONLY) { chip.style.cursor = "pointer"; chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); }); }
+    chip.style.cursor = "pointer";
+    if (!CAL_READONLY) chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
     return chip;
   }
 
   function extraChip(a) {
     const chip = el("div", "cal-chip cal-extra");
+    chip.style.cursor = "pointer";
     chip.style.setProperty("--sport", sportColor(catToSport(a.category)));
     chip.append(el("span", "cal-mark", "✓"), el("span", "cal-chip-label", a.name || humanize(a.type)));
     const meta = [a.distanceM ? fmtDist(a.distanceM) : null, a.durationSec ? fmtHM(a.durationSec) : null].filter(Boolean).join(" · ");
@@ -1140,6 +1142,76 @@
     ];
     t.forEach((x) => x.classList.add("years-tile"));
     $(".cal-summary", panel).replaceChildren(...t);
+  }
+
+  // ---- read-only day detail ----
+  function ensureDayDialog() {
+    let dlg = $("#cal-day");
+    if (dlg) return dlg;
+    dlg = el("dialog", "cal-dialog cal-day-dialog");
+    dlg.id = "cal-day";
+    const form = el("form"); form.method = "dialog";
+    form.append(el("h3", null, ""), el("div", "cal-day-body"));
+    const actions = el("div", "cal-form-actions");
+    const spacer = el("span", "spacer");
+    const close = el("button", "btn btn-primary", "Close"); close.type = "button";
+    close.addEventListener("click", () => dlg.close());
+    actions.append(spacer, close);
+    form.append(actions);
+    dlg.append(form);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });  // click backdrop to close
+    document.body.append(dlg);
+    return dlg;
+  }
+
+  function activityRow(a, sessionTitle) {
+    const row = el("div", "cal-day-item");
+    row.style.setProperty("--sport", sportColor(catToSport(a.category)));
+    const head = el("div", "cal-day-item-head");
+    head.append(el("span", "cal-mark", "✓"), garminLink(a, a.name || humanize(a.type)));
+    if (sessionTitle) head.append(el("span", "cal-day-plan", `planned: ${sessionTitle}`));
+    row.append(head);
+    const bits = [
+      [SPORTS[catToSport(a.category)].label, true],
+      [a.distanceM ? fmtDist(a.distanceM) : null],
+      [a.durationSec ? fmtHM(a.durationSec) : null],
+      [a.elevationGain ? fmtClimb(a.elevationGain) : null],
+      [a.avgHR ? `${fmtInt(a.avgHR)} bpm` : null],
+      [a.calories ? `${fmtInt(a.calories)} kcal` : null],
+    ].filter((x) => x[0]).map((x) => x[0]);
+    row.append(el("div", "cal-day-meta", bits.join(" · ")));
+    return row;
+  }
+
+  function plannedRow(session) {
+    const row = el("div", "cal-day-item cal-day-missed");
+    row.style.setProperty("--sport", sportColor(session.sport));
+    const head = el("div", "cal-day-item-head");
+    const past = session.date < todayISO();
+    head.append(el("span", "cal-mark", past ? "✗" : "○"),
+      el("span", "cal-day-title", session.title || SPORTS[session.sport].label));
+    row.append(head);
+    const target = [session.km ? `target ${fmtDist(session.km * 1000)}` : null, session.min ? `${session.min} min` : null].filter(Boolean).join(" · ");
+    const meta = [SPORTS[session.sport].label, target || null, past ? "not done" : "planned"].filter(Boolean).join(" · ");
+    row.append(el("div", "cal-day-meta", meta));
+    if (session.notes) row.append(el("div", "cal-day-notes", session.notes));
+    return row;
+  }
+
+  function openDay(iso) {
+    const dlg = ensureDayDialog();
+    $("h3", dlg).textContent = fmtDay(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const body = $(".cal-day-body", dlg);
+    const { items, extras } = dayView(iso);
+    const rows = [];
+    items.forEach(({ session, activity }) => rows.push(activity ? activityRow(activity, session.title || SPORTS[session.sport].label) : plannedRow(session)));
+    extras.forEach((a) => rows.push(activityRow(a, null)));
+    if (!rows.length) {
+      const known = iso <= (cal.endDate || todayISO());
+      rows.push(el("div", "empty", known ? "Nothing planned or recorded on this day." : "This day is after the data this site was built with."));
+    }
+    body.replaceChildren(...rows);
+    dlg.showModal();
   }
 
   // ---- add / edit ----

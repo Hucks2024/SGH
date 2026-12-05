@@ -242,3 +242,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .cal-mark { font-size: 11px; }
   .cal-chip-label { font-size: 0; }
 }
+
+/* read-only day detail */
+.cal-day-dialog { max-width: 460px; }
+.cal-day-body { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 8px; }
+.cal-day-item { border-left: 3px solid var(--sport); background: color-mix(in srgb, var(--sport) 10%, var(--surface-1)); border-radius: 8px; padding: 8px 12px; }
+.cal-day-item.cal-day-missed { background: transparent; border: 1px dashed var(--border); border-left: 3px dashed var(--sport); }
+.cal-day-item-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.cal-day-item-head .cal-mark { color: var(--good-text); }
+.cal-day-missed .cal-day-item-head .cal-mark { color: var(--bad-text); }
+.cal-day-item-head a { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+.cal-day-plan { font-weight: 400; font-size: 12px; color: var(--text-secondary); }
+.cal-day-meta { font-size: 13px; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cal-day-notes { font-size: 13px; margin-top: 6px; white-space: pre-wrap; }
