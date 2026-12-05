@@ -9,8 +9,11 @@ activity feed and boils each one down to what the calendar matches on.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import date, datetime, timezone
 from typing import Any
+
+from garmin_client import GarminRateLimitError
 
 log = logging.getLogger(__name__)
 
@@ -67,11 +70,19 @@ def normalize_for_calendar(activities: Any) -> list[dict]:
     return out
 
 
-def _fetch_page(client: Any, start: int, count: int) -> list:
+def _fetch_page(client: Any, start: int, count: int, sleep: Any = time.sleep) -> list:
     # Prefer the generic search feed (all sports); fall back to activities(limit).
-    if hasattr(client, "search_activities"):
-        return client.search_activities(activity_type=None, start=start, limit=count) or []
-    return client.activities(count) or []
+    # The combined build can be rate limited by this point, so wait and retry.
+    for attempt in range(5):
+        try:
+            if hasattr(client, "search_activities"):
+                return client.search_activities(activity_type=None, start=start, limit=count) or []
+            return client.activities(count) or []
+        except GarminRateLimitError:
+            if attempt == 4:
+                raise
+            sleep(15 * (attempt + 1))
+    return []
 
 
 def build_calendar(client: Any, end: date | None = None, limit: int = RECENT_LIMIT) -> dict:
