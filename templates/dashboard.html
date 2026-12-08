@@ -46,15 +46,15 @@
     <div id="error" class="alert alert-error" role="alert" hidden></div>
 
     <nav class="tabs" role="tablist" aria-label="Dashboard sections">
-      <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="true">Health</a>
+      <a role="tab" href="#gym" id="tab-gym" aria-controls="panel-gym" aria-selected="true">Gym</a>
+      <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health</a>
       <a role="tab" href="#running" id="tab-running" aria-controls="panel-running" aria-selected="false" tabindex="-1">Running bests</a>
       <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
       <a role="tab" href="#years" id="tab-years" aria-controls="panel-years" aria-selected="false" tabindex="-1">5 years</a>
       <a role="tab" href="#calendar" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">Shux Calendar</a>
-      <a role="tab" href="#gym" id="tab-gym" aria-controls="panel-gym" aria-selected="false" tabindex="-1">Gym</a>
     </nav>
 
-    <div id="panel-health" role="tabpanel" aria-labelledby="tab-health">
+    <div id="panel-health" role="tabpanel" aria-labelledby="tab-health" hidden>
     <section aria-labelledby="overview-h">
       <div class="section-head">
         <h2 id="overview-h">Overview</h2>
@@ -176,7 +176,7 @@
       <p class="muted small footer-note cal-note"></p>
     </div>
 
-    <div id="panel-gym" role="tabpanel" aria-labelledby="tab-gym" hidden>
+    <div id="panel-gym" role="tabpanel" aria-labelledby="tab-gym">
       <div class="section-head">
         <h2 id="gym-title">Gym</h2>
         <p class="muted gym-sub"></p>

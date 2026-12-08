@@ -1504,10 +1504,10 @@
   }
 
   // ------------------------------------------------------------------ tabs
-  const TABS = ["health", "running", "cycling", "years", "calendar", "gym"];
+  const TABS = ["gym", "health", "running", "cycling", "years", "calendar"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
-    return TABS.includes(t) ? t : "health";
+    return TABS.includes(t) ? t : TABS[0];
   };
   function showTab(focus = false) {
     const tab = currentTab();
