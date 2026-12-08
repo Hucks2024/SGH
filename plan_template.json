@@ -1,8 +1,8 @@
 {
   "note": "Rolling weekly training template. build_static turns this into dated calendar sessions (last week plus the next 8 weeks) on every build, so the plan stays current. dow: 0 = Monday ... 6 = Sunday. To pin a fixed plan instead, put explicit sessions in plan.json and they win.",
   "weekly": [
-    {"dow": 0, "sport": "cycling", "title": "Easy spin", "min": 45,
-     "notes": "Active recovery after Sunday's efforts — genuinely easy, flush the legs. Or take it as a full rest day."},
+    {"dow": 0, "sport": "walking", "title": "Recovery walk", "min": 45,
+     "notes": "In Leamington without the bike — a brisk walk is perfect active recovery after Sunday's efforts. Easy pace, get the legs moving."},
     {"dow": 1, "sport": "strength", "title": "Gym A — Push & Squat", "min": 45,
      "notes": "After work / evening. Squat + upper push (guided mode on the Gym tab)."},
     {"dow": 2, "sport": "running", "title": "Hill sprints 6–8×15 s", "min": 35,
