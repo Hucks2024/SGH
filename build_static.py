@@ -40,6 +40,7 @@ def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
     forward. Past days are never emitted, so nothing shows up as already missed."""
     from datetime import timedelta
     weekly = tmpl.get("weekly") or []
+    skip = {(s.get("date"), s.get("title")) for s in (tmpl.get("skip") or [])}  # one-off removals
     monday = anchor - timedelta(days=anchor.weekday())      # Monday of anchor's week
     sessions = []
     for w in range(weeks_fwd + 1):
@@ -47,6 +48,8 @@ def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
         for item in weekly:
             d = week + timedelta(days=int(item.get("dow", 0)))
             if d < anchor:                                  # start the plan from today
+                continue
+            if (d.isoformat(), item.get("title", "")) in skip:  # skipped this date only
                 continue
             sessions.append({"date": d.isoformat(), "sport": item.get("sport", "strength"),
                              "title": item.get("title", ""), "km": item.get("km"),
