@@ -4,20 +4,20 @@
     {"dow": 0, "sport": "walking", "title": "Recovery walk", "min": 60,
      "notes": "In Leamington without the bike — brisk walk, active recovery. Your easy anchor for the week."},
     {"dow": 1, "sport": "cycling", "title": "Easy commute ride", "min": 40,
-     "notes": "Santander bike, Marylebone to Fulham after the train. Easy transport pace — counts as aerobic time."},
+     "notes": "Santander bike, Marylebone to Fulham after the train. Easy transport pace, recovery — under ~165 W. Counts as aerobic time."},
     {"dow": 1, "sport": "strength", "title": "Gym A — Push & Squat", "min": 45,
      "notes": "Late, once home. Squat + upper push (guided mode on the Gym tab)."},
     {"dow": 2, "sport": "running", "title": "Easy steady run — 45–60 min", "min": 55,
-     "notes": "Conversational pace, nose-breathing — pure aerobic base, not a hard run. Easy on the legs before Friday's RDLs."},
+     "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile) — conversational, nose-breathing. Pure aerobic base, not a hard run. Easy on the legs before Friday's RDLs."},
     {"dow": 3, "sport": "cycling", "title": "Easy endurance ride", "min": 90,
-     "notes": "Z2 endurance — steady, all day pace. The engine-building hours. Stretch to 2 h if you want more volume."},
+     "notes": "Z2 endurance — target NP 195–210 W (range 170–225), all-day pace you can chat at. The engine-building hours. Stretch to 2 h if you want more volume."},
     {"dow": 4, "sport": "cycling", "title": "Bike efforts — VO2/threshold", "min": 90,
-     "notes": "Day off, daytime. Flat roads, turbo or a chaingang (no hills) — 5×4 min at VO2, or threshold 2–3×15 min. Ride first, gym in the evening."},
+     "notes": "Day off, daytime. Flat roads, turbo or a chaingang (no hills) — VO2 5×4 min at 320–360 W, or threshold 2–3×15 min at 285–315 W. Ride first, gym in the evening."},
     {"dow": 4, "sport": "strength", "title": "Gym B — Pull & RDL", "min": 45,
      "notes": "Evening, after the ride. Hinge + upper pull (guided mode on the Gym tab). If the ride cooked your legs, keep the RDLs lighter and higher-rep."},
     {"dow": 5, "sport": "cycling", "title": "Long ride — 2 h", "min": 120,
-     "notes": "Endurance, your big aerobic day. Swap with Sunday if football work lands on Saturday."},
+     "notes": "Endurance, your big aerobic day — NP 195–210 W (range 170–225), steady and conversational. Swap with Sunday if football work lands on Saturday."},
     {"dow": 6, "sport": "running", "title": "Easy steady run — 45–60 min", "min": 55,
-     "notes": "Conversational, easy aerobic. Keep it relaxed before the Sunday-night travel to Leamington."}
+     "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile) — conversational, easy aerobic. Keep it relaxed before the Sunday-night travel to Leamington."}
   ]
 }
