@@ -1,17 +1,17 @@
 {
   "note": "Rolling weekly training template. build_static turns this into dated calendar sessions (last week plus the next 8 weeks) on every build, so the plan stays current. dow: 0 = Monday ... 6 = Sunday. To pin a fixed plan instead, put explicit sessions in plan.json and they win.",
   "weekly": [
-    {"dow": 0, "sport": "strength", "title": "Gym A — Push & Squat", "min": 45,
-     "notes": "Squat + upper push (guided mode on the Gym tab). Easy spin after if the legs want it."},
-    {"dow": 1, "sport": "cycling", "title": "Bike efforts — VO2 5×4 min", "min": 75,
-     "notes": "Hard day. 5×4 min at VO2 with long recoveries, or swap for threshold 2–3×15 min. Full gas, fully recovered between."},
-    {"dow": 2, "sport": "cycling", "title": "Easy Z2 ride", "min": 60,
-     "notes": "Recovery/endurance — keep it genuinely easy, nose-breathing pace. Or take it as a rest day."},
-    {"dow": 3, "sport": "strength", "title": "Gym B — Pull & RDL", "min": 45,
-     "notes": "Hinge + upper pull (guided mode on the Gym tab)."},
-    {"dow": 4, "sport": "running", "title": "Hill sprints 6–8×15 s", "min": 35,
-     "notes": "Full warm-up first, then 6–8×10–15 s hard uphill, walk-down recovery. Ramp in over 2–3 weeks. Kept 48 h from RDL day to protect the hamstrings."},
-    {"dow": 5, "sport": "cycling", "title": "Long ride", "min": 180,
-     "notes": "Endurance or group ride — your big aerobic day."}
+    {"dow": 0, "sport": "cycling", "title": "Easy spin", "min": 45,
+     "notes": "Active recovery after Sunday's efforts — genuinely easy, flush the legs. Or take it as a full rest day."},
+    {"dow": 1, "sport": "strength", "title": "Gym A — Push & Squat", "min": 45,
+     "notes": "After work / evening. Squat + upper push (guided mode on the Gym tab)."},
+    {"dow": 2, "sport": "running", "title": "Hill sprints 6–8×15 s", "min": 35,
+     "notes": "Full warm-up first, then 6–8×10–15 s hard uphill, walk-down recovery. Ramp in over 2–3 weeks. Midweek on fresh-ish hamstrings, 48 h before Friday's RDLs."},
+    {"dow": 4, "sport": "strength", "title": "Gym B — Pull & RDL", "min": 45,
+     "notes": "After work / evening. Hinge + upper pull (guided mode on the Gym tab)."},
+    {"dow": 5, "sport": "cycling", "title": "Long ride — 2 h", "min": 120,
+     "notes": "Endurance, your big aerobic day. Swap with Sunday if football work lands on Saturday."},
+    {"dow": 6, "sport": "cycling", "title": "Bike efforts — VO2 5×4 min", "min": 75,
+     "notes": "Hard day. 5×4 min at VO2 with long recoveries, or swap for threshold 2–3×15 min. Full gas, fully recovered between."}
   ]
 }
