@@ -1285,8 +1285,211 @@
     $("#cal-reset").addEventListener("click", () => { writeStored(cal.published.slice()); renderCalendar(); });
   }
 
+  // ------------------------------------------------------------------ Gym
+  const GYM_SRC = document.body.dataset.gymSrc || null;
+  const GYM_KEY = "shux-gym-v1";
+  const gym = { program: null, log: null, session: null, loaded: false, loading: null };
+
+  const gkg = (v) => (v == null || v === "" ? "–" : `${nf1.format(Number(v))} kg`);
+  function parseReps(reps) {
+    const nums = String(reps).match(/\d+/g) || [];
+    const low = nums.length ? Number(nums[0]) : null;
+    const high = nums.length ? Number(nums[nums.length - 1]) : low;
+    return { low, high, time: /s/i.test(reps) };
+  }
+  function readGymLog() {
+    try { const r = localStorage.getItem(GYM_KEY); const o = r ? JSON.parse(r) : null; return o && Array.isArray(o.sessions) ? o : { sessions: [] }; }
+    catch (e) { return { sessions: [] }; }
+  }
+  function writeGymLog(log) {
+    gym.log = log;
+    try { localStorage.setItem(GYM_KEY, JSON.stringify(log)); } catch (e) { /* private mode */ }
+  }
+  const sessionDef = (id) => gym.program.sessions.find((x) => x.id === id);
+  function lastEntry(exId) {
+    for (let i = gym.log.sessions.length - 1; i >= 0; i--) {
+      const e = gym.log.sessions[i].entries[exId];
+      if (e && e.length) return { sets: e, date: gym.log.sessions[i].date };
+    }
+    return null;
+  }
+  function lastSessionDate(id) {
+    for (let i = gym.log.sessions.length - 1; i >= 0; i--) if (gym.log.sessions[i].session === id) return gym.log.sessions[i].date;
+    return null;
+  }
+
+  function suggestion(ex) {
+    const { low, high } = parseReps(ex.reps);
+    const last = lastEntry(ex.id);
+    if (!last) return { weight: null, reps: low, text: ex.bodyweight && !ex.inc ? `Aim for ${ex.reps}` : `First time — pick a weight you can do for ${ex.reps} with ~2 in reserve`, first: true };
+    const weights = last.sets.map((s) => Number(s.w) || 0);
+    const reps = last.sets.map((s) => Number(s.r) || 0);
+    const topWeight = Math.max(...weights);
+    const hitTop = high != null && reps.length >= 1 && reps.every((r) => r >= high);
+    if (hitTop && ex.inc > 0) return { weight: Math.round((topWeight + ex.inc) * 100) / 100, reps: low, text: `Add weight: try ${gkg(topWeight + ex.inc)} for ${low}+`, up: true };
+    if (hitTop) return { weight: topWeight || null, reps: high, text: `Add reps or load — you maxed the range last time`, up: true };
+    return { weight: topWeight || null, reps: high, text: topWeight ? `Repeat ${gkg(topWeight)}, beat ${Math.max(...reps)} reps` : `Beat ${Math.max(...reps)} reps` };
+  }
+
+  async function loadGym(refresh = false) {
+    if (gym.loaded && !refresh) return;
+    if (gym.loading && !refresh) return gym.loading;
+    const url = GYM_SRC ? `${GYM_SRC}?t=${Date.now()}` : "/gym.json";
+    gym.loading = (async () => {
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`Couldn't load the program (${res.status})`);
+      gym.program = await res.json();
+      gym.log = readGymLog();
+      if (!gym.session) { const lastId = gym.log.sessions.length ? gym.log.sessions[gym.log.sessions.length - 1].session : null; gym.session = lastId === "A" ? "B" : "A"; }
+      gym.loaded = true;
+    })();
+    try { await gym.loading; } finally { gym.loading = null; }
+  }
+
+  async function showGym(refresh = false) {
+    const panel = $("#panel-gym");
+    $(".gym-error", panel).hidden = true;
+    try {
+      await loadGym(refresh);
+      if (currentTab() !== "gym") return;
+      renderGym();
+    } catch (err) {
+      const box = $(".gym-error", panel);
+      box.replaceChildren(el("span", "status-icon", "!"), el("span", null, err.message));
+      box.hidden = false;
+    }
+  }
+
+  function renderGym() {
+    const panel = $("#panel-gym");
+    const prog = gym.program;
+    $("#gym-title").textContent = prog.name;
+    $(".gym-sub", panel).textContent = "Two sessions a week · upper-body & core focus · progressive overload";
+    $(".gym-note", panel).textContent = prog.note || "";
+
+    // Session switcher
+    const sw = $(".gym-switch", panel);
+    sw.replaceChildren(...prog.sessions.map((s) => {
+      const b = el("button", null, s.name.replace(/^Session [AB] — /, s.id + ": "));
+      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(s.id === gym.session));
+      b.addEventListener("click", () => { gym.session = s.id; renderGym(); });
+      return b;
+    }));
+
+    const sess = sessionDef(gym.session);
+    const did = lastSessionDate(gym.session);
+    $(".gym-last", panel).textContent = did ? `Last did ${sess.name.replace(/^Session /, "Session ")} on ${fmtDay(did)}` : "You haven't logged this session yet.";
+
+    // Exercise cards
+    const list = $(".gym-list", panel);
+    list.replaceChildren(...sess.exercises.map((ex) => gymCard(ex)));
+
+    // Save bar
+    $(".gym-save-msg", panel).textContent = "";
+    $("#gym-save").textContent = `Save ${sess.id} for today`;
+
+    renderGymHistory(panel);
+  }
+
+  function gymCard(ex) {
+    const { low, high, time } = parseReps(ex.reps);
+    const sug = suggestion(ex);
+    const last = lastEntry(ex.id);
+    const card = el("article", "gym-ex");
+    const head = el("header", "gym-ex-head");
+    head.append(el("h3", null, ex.name), el("span", "gym-target", `${ex.sets} × ${ex.reps}${ex.rpe ? ` · RPE ${ex.rpe}` : ""}`));
+    card.append(head);
+    if (ex.note) card.append(el("p", "gym-ex-note muted small", ex.note));
+
+    const info = el("div", "gym-ex-info");
+    const lastStr = last ? `Last: ${last.sets.map((s) => `${ex.bodyweight ? (Number(s.w) ? "+" + nf1.format(s.w) : "BW") : nf1.format(s.w)}×${s.r}`).join(", ")} (${fmtDay(last.date)})` : "No history yet";
+    info.append(el("span", "gym-last-line", lastStr), el("span", "gym-sug", sug.text));
+    card.append(info);
+
+    const grid = el("div", "gym-sets");
+    for (let i = 0; i < ex.sets; i++) {
+      const row = el("div", "gym-set");
+      row.append(el("span", "gym-set-n", `${i + 1}`));
+      const w = el("input"); w.type = "number"; w.step = "0.5"; w.min = "0"; w.inputMode = "decimal";
+      w.className = "gym-w"; w.dataset.ex = ex.id; w.dataset.set = i; w.dataset.field = "w";
+      w.placeholder = ex.bodyweight ? "+kg" : "kg";
+      if (sug.weight != null) w.value = sug.weight;
+      const wWrap = el("label", "gym-field"); wWrap.append(w, el("span", "gym-unit", ex.bodyweight ? "+kg" : "kg"));
+      const r = el("input"); r.type = "number"; r.step = "1"; r.min = "0"; r.inputMode = "numeric";
+      r.className = "gym-r"; r.dataset.ex = ex.id; r.dataset.set = i; r.dataset.field = "r";
+      r.placeholder = sug.reps != null ? String(sug.reps) : (time ? "sec" : "reps");
+      const rWrap = el("label", "gym-field"); rWrap.append(r, el("span", "gym-unit", time ? "sec" : "reps"));
+      row.append(wWrap, rWrap);
+      grid.append(row);
+    }
+    card.append(grid);
+    return card;
+  }
+
+  function saveGymSession() {
+    const panel = $("#panel-gym");
+    const sess = sessionDef(gym.session);
+    const entries = {};
+    sess.exercises.forEach((ex) => {
+      const sets = [];
+      for (let i = 0; i < ex.sets; i++) {
+        const w = $(`.gym-w[data-ex="${ex.id}"][data-set="${i}"]`, panel);
+        const r = $(`.gym-r[data-ex="${ex.id}"][data-set="${i}"]`, panel);
+        const wv = w && w.value !== "" ? Number(w.value) : (ex.bodyweight ? 0 : null);
+        const rv = r && r.value !== "" ? Number(r.value) : null;
+        if (rv != null) sets.push({ w: wv == null ? 0 : wv, r: rv });
+      }
+      if (sets.length) entries[ex.id] = sets;
+    });
+    if (!Object.keys(entries).length) { $(".gym-save-msg", panel).textContent = "Nothing logged yet — fill in at least one set."; return; }
+    const log = gym.log;
+    const today = todayISO();
+    const existing = log.sessions.findIndex((s) => s.date === today && s.session === gym.session);
+    const rec = { date: today, session: gym.session, entries };
+    if (existing >= 0) log.sessions[existing] = rec; else log.sessions.push(rec);
+    log.sessions.sort((a, b) => (a.date < b.date ? -1 : 1));
+    writeGymLog(log);
+    renderGym();
+    $(".gym-save-msg", panel).textContent = `Saved ✓ ${sessionDef(gym.session).name} logged for today. Suggestions updated.`;
+  }
+
+  function renderGymHistory(panel) {
+    const box = $(".gym-history", panel);
+    const recent = gym.log.sessions.slice(-8).reverse();
+    if (!recent.length) { box.replaceChildren(el("div", "empty", "No sessions logged yet. Fill in your sets and press Save.")); return; }
+    const rows = recent.map((s) => {
+      const def = sessionDef(s.session);
+      const lifts = def ? def.exercises.filter((ex) => s.entries[ex.id]).slice(0, 4).map((ex) => {
+        const sets = s.entries[ex.id]; const w = Math.max(...sets.map((x) => Number(x.w) || 0));
+        const reps = sets.map((x) => x.r).join("/");
+        return `${ex.name.split(" (")[0]} ${w ? nf1.format(w) + (ex.bodyweight ? "+" : "") : "BW"}×${reps}`;
+      }).join(" · ") : "";
+      return [fmtDay(s.date), s.session, lifts];
+    });
+    const table = buildTable(["Date", "Session", "Main lifts"], rows);
+    table.querySelectorAll("tr").forEach((tr) => [1, 2].forEach((i) => tr.children[i] && tr.children[i].classList.remove("num")));
+    box.replaceChildren(table);
+  }
+
+  function gymJsonDialog(mode) {
+    const text = mode === "export" ? JSON.stringify(gym.log, null, 2) : "";
+    const out = window.prompt(mode === "export"
+      ? "Copy your gym log (save it somewhere safe):"
+      : "Paste a gym log JSON to load it (replaces your current log):", text);
+    if (mode === "import" && out) {
+      try { const o = JSON.parse(out); if (!o || !Array.isArray(o.sessions)) throw new Error("not a log"); writeGymLog(o); renderGym(); }
+      catch (e) { alert(`That isn't a valid log: ${e.message}`); }
+    }
+  }
+
+  function initGym() {
+    $("#gym-save").addEventListener("click", saveGymSession);
+    $("#gym-export").addEventListener("click", () => gymJsonDialog("export"));
+    $("#gym-import").addEventListener("click", () => gymJsonDialog("import"));
+  }
+
   // ------------------------------------------------------------------ tabs
-  const TABS = ["health", "running", "cycling", "years", "calendar"];
+  const TABS = ["health", "running", "cycling", "years", "calendar", "gym"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : "health";
@@ -1305,6 +1508,7 @@
     if (tab === "health") state.charts.forEach((c) => c.resize());
     else if (tab === "years") showYears();
     else if (tab === "calendar") showCalendar();
+    else if (tab === "gym") showGym();
     else showRecords(tab);
   }
 
@@ -1314,6 +1518,7 @@
     if (rec.data && ["running", "cycling"].includes(currentTab())) renderRecords(currentTab(), rec.data);
     if (yrs.data && currentTab() === "years") renderYears(yrs.data);
     if (cal.loaded && currentTab() === "calendar") renderCalendar();
+    if (gym.loaded && currentTab() === "gym") renderGym();
   }
 
   function init() {
@@ -1332,6 +1537,7 @@
       if (currentTab() === "health") load(true);
       else if (currentTab() === "years") showYears(true);
       else if (currentTab() === "calendar") showCalendar(true);
+      else if (currentTab() === "gym") showGym(true);
       else showRecords(currentTab(), true);
     });
     window.addEventListener("hashchange", () => showTab());
@@ -1352,6 +1558,7 @@
     });
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
     initCalendar();
+    initGym();
     showTab();
     load();
   }

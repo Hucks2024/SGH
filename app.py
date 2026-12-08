@@ -281,6 +281,13 @@ def create_app(config: dict | None = None) -> Flask:
         s.cache[("calendar",)] = (time.time(), payload)
         return jsonify(payload)
 
+    @app.get("/gym.json")
+    def gym_json():
+        src = Path(__file__).resolve().parent / "gym.json"
+        if src.exists():
+            return app.response_class(src.read_text(encoding="utf-8"), mimetype="application/json")
+        return jsonify(error="No program"), 404
+
     @app.get("/plan.json")
     def plan_json():
         src = Path(__file__).resolve().parent / "plan.json"

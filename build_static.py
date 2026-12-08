@@ -129,7 +129,7 @@ def main() -> int:
     with app.test_request_context("/"):
         html = app.jinja_env.get_template("dashboard.html").render(
             demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", history_src="history.json",
-            calendar_src="calendar.json", plan_src="plan.json", csrf_token=lambda: "",
+            calendar_src="calendar.json", plan_src="plan.json", gym_src="gym.json", csrf_token=lambda: "",
             url_for=lambda endpoint, filename=None, **_: f"static/{filename}",
         )
     if args.noindex:
@@ -140,6 +140,9 @@ def main() -> int:
     (out / "history.json").write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
     (out / "calendar.json").write_text(json.dumps(calendar, separators=(",", ":")), encoding="utf-8")
     (out / "plan.json").write_text(_plan_json(demo, calendar["activities"]), encoding="utf-8")
+    gym_src_file = HERE / "gym.json"
+    if gym_src_file.exists():
+        (out / "gym.json").write_text(gym_src_file.read_text(encoding="utf-8"), encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"Built {out} for {payload['anchorDate']} ({len(payload['activities'])} activities, "
           f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'}; "

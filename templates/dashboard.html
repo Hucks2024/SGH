@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -51,6 +51,7 @@
       <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
       <a role="tab" href="#years" id="tab-years" aria-controls="panel-years" aria-selected="false" tabindex="-1">5 years</a>
       <a role="tab" href="#calendar" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">Shux Calendar</a>
+      <a role="tab" href="#gym" id="tab-gym" aria-controls="panel-gym" aria-selected="false" tabindex="-1">Gym</a>
     </nav>
 
     <div id="panel-health" role="tabpanel" aria-labelledby="tab-health">
@@ -173,6 +174,31 @@
       <div class="cal-weekhead" aria-hidden="true"></div>
       <div class="cal-grid" role="grid" aria-label="Training calendar"></div>
       <p class="muted small footer-note cal-note"></p>
+    </div>
+
+    <div id="panel-gym" role="tabpanel" aria-labelledby="tab-gym" hidden>
+      <div class="section-head">
+        <h2 id="gym-title">Gym</h2>
+        <p class="muted gym-sub"></p>
+      </div>
+      <div class="gym-error alert alert-error" role="alert" hidden></div>
+      <p class="muted small gym-note"></p>
+      <div class="gym-toolbar">
+        <div class="segmented gym-switch" role="radiogroup" aria-label="Session"></div>
+        <div class="gym-actions">
+          <button type="button" class="btn btn-ghost" id="gym-export" title="Save your log as JSON">Export log</button>
+          <button type="button" class="btn btn-ghost" id="gym-import" title="Load a log from JSON">Import log</button>
+        </div>
+      </div>
+      <div class="gym-last" aria-live="polite"></div>
+      <div class="gym-list"></div>
+      <div class="gym-save-bar">
+        <span class="gym-save-msg muted small"></span>
+        <button type="button" class="btn btn-primary" id="gym-save">Save session for today</button>
+      </div>
+      <h3 class="subhead">Recent sessions</h3>
+      <div class="gym-history table-wrap"></div>
+      <p class="muted small footer-note">Progressive overload: hit the top of every rep range, then add the suggested weight. General training guidance, not medical or coaching advice.</p>
     </div>
 
     {% if not static_src %}

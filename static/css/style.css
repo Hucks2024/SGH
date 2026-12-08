@@ -255,3 +255,27 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cal-day-plan { font-weight: 400; font-size: 12px; color: var(--text-secondary); }
 .cal-day-meta { font-size: 13px; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .cal-day-notes { font-size: 13px; margin-top: 6px; white-space: pre-wrap; }
+
+/* ---------------------------------------------------------------- Gym */
+.gym-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+.gym-switch button { min-width: 130px; }
+.gym-last { color: var(--text-secondary); font-size: 13px; margin-bottom: 12px; }
+.gym-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .gym-list { grid-template-columns: 1fr; } }
+.gym-ex { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.gym-ex-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.gym-ex-head h3 { margin: 0; font-size: 16px; }
+.gym-target { font-size: 12px; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gym-ex-note { margin: 2px 0 8px; }
+.gym-ex-info { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; font-size: 12px; }
+.gym-last-line { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.gym-sug { color: var(--accent); font-weight: 600; }
+.gym-sets { display: flex; flex-direction: column; gap: 8px; }
+.gym-set { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 8px; align-items: center; }
+.gym-set-n { color: var(--text-secondary); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.gym-field { position: relative; display: flex; align-items: center; }
+.gym-field input { width: 100%; padding: 8px 40px 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2, var(--bg)); color: var(--text-primary); font: inherit; font-variant-numeric: tabular-nums; }
+.gym-unit { position: absolute; right: 10px; font-size: 11px; color: var(--text-secondary); pointer-events: none; }
+.gym-save-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
+.gym-save-msg { color: var(--good-text); }
+.gym-history table td:first-child { white-space: nowrap; }
