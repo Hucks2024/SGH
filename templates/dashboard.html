@@ -182,24 +182,33 @@
         <p class="muted gym-sub"></p>
       </div>
       <div class="gym-error alert alert-error" role="alert" hidden></div>
-      <p class="muted small gym-note"></p>
-      <div class="gym-toolbar">
-        <div class="segmented gym-switch" role="radiogroup" aria-label="Session"></div>
-        <div class="gym-actions">
-          <button type="button" class="btn btn-ghost" id="gym-export" title="Save your log as JSON">Export log</button>
-          <button type="button" class="btn btn-ghost" id="gym-import" title="Load a log from JSON">Import log</button>
+
+      <div class="gym-standard">
+        <p class="muted small gym-note"></p>
+        <div class="gym-toolbar">
+          <div class="segmented gym-switch" role="radiogroup" aria-label="Session"></div>
+          <div class="gym-actions">
+            <button type="button" class="btn btn-ghost" id="gym-export" title="Save your log as JSON">Export log</button>
+            <button type="button" class="btn btn-ghost" id="gym-import" title="Load a log from JSON">Import log</button>
+          </div>
         </div>
+        <div class="gym-last" aria-live="polite"></div>
+        <div class="gym-start-bar">
+          <button type="button" class="btn btn-primary btn-lg" id="gym-start">▶ Start guided session</button>
+          <span class="muted small">One move at a time — tap through your workout.</span>
+        </div>
+        <section class="gym-warmup" hidden></section>
+        <div class="gym-list"></div>
+        <div class="gym-save-bar">
+          <span class="gym-save-msg muted small"></span>
+          <button type="button" class="btn btn-primary" id="gym-save">Save session for today</button>
+        </div>
+        <h3 class="subhead">Recent sessions</h3>
+        <div class="gym-history table-wrap"></div>
+        <p class="muted small footer-note">Progressive overload: hit the top of every rep range, then add the suggested weight. General training guidance, not medical or coaching advice.</p>
       </div>
-      <div class="gym-last" aria-live="polite"></div>
-      <section class="gym-warmup" hidden></section>
-      <div class="gym-list"></div>
-      <div class="gym-save-bar">
-        <span class="gym-save-msg muted small"></span>
-        <button type="button" class="btn btn-primary" id="gym-save">Save session for today</button>
-      </div>
-      <h3 class="subhead">Recent sessions</h3>
-      <div class="gym-history table-wrap"></div>
-      <p class="muted small footer-note">Progressive overload: hit the top of every rep range, then add the suggested weight. General training guidance, not medical or coaching advice.</p>
+
+      <div class="gym-focus" hidden></div>
     </div>
 
     {% if not static_src %}

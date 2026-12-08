@@ -283,3 +283,41 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .gym-save-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
 .gym-save-msg { color: var(--good-text); }
 .gym-history table td:first-child { white-space: nowrap; }
+
+/* Start bar */
+.btn-lg { padding: 12px 20px; font-size: 16px; border-radius: 10px; }
+.gym-start-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 18px; }
+.gym-start-bar .btn-lg { flex: 0 0 auto; }
+
+/* Guided (presentation) mode */
+.gym-focus { max-width: 640px; margin: 0 auto; }
+.focus-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.focus-sess { font-weight: 600; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.focus-exit { margin-left: auto; flex: 0 0 auto; }
+.focus-progress { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.focus-count { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.focus-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-2, var(--border)); overflow: hidden; }
+.focus-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.2s ease; }
+.focus-body { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 24px 22px; box-shadow: var(--shadow); min-height: 320px; }
+.focus-step-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 6px; }
+.focus-title { margin: 0 0 10px; font-size: 26px; line-height: 1.15; }
+.focus-target { font-size: 16px; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+.focus-sug { font-size: 17px; font-weight: 700; color: var(--accent); background: var(--accent-wash); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.focus-last { margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.focus-sets { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.focus-set { display: grid; grid-template-columns: 64px 1fr 1fr; gap: 10px; align-items: center; }
+.focus-set-n { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.focus-set .gym-field input { padding: 14px 44px 14px 14px; font-size: 18px; }
+.focus-note { margin: 14px 0 0; }
+.focus-rest { margin-top: 10px; font-size: 14px; color: var(--text-secondary); }
+.focus-warmup { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.5; }
+.focus-warmup li { margin: 8px 0; }
+.focus-recap { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.focus-recap-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.focus-recap-name { font-weight: 600; }
+.focus-recap-sets { color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+.focus-save-msg { color: var(--good-text); display: block; margin-top: 10px; min-height: 18px; }
+.focus-nav { display: flex; gap: 12px; margin-top: 18px; }
+.focus-nav .btn-ghost { flex: 0 0 auto; }
+.focus-nav .btn-primary { flex: 1; }
+@media (max-width: 760px) { .focus-title { font-size: 23px; } .focus-body { padding: 20px 16px; } }

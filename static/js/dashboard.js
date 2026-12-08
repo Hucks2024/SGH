@@ -1288,7 +1288,7 @@
   // ------------------------------------------------------------------ Gym
   const GYM_SRC = document.body.dataset.gymSrc || null;
   const GYM_KEY = "shux-gym-v1";
-  const gym = { program: null, log: null, session: null, loaded: false, loading: null };
+  const gym = { program: null, log: null, session: null, loaded: false, loading: null, focus: false, step: 0, draft: null };
 
   const gkg = (v) => (v == null || v === "" ? "–" : `${nf1.format(Number(v))} kg`);
   function parseReps(reps) {
@@ -1364,6 +1364,12 @@
     const panel = $("#panel-gym");
     const prog = gym.program;
     $("#gym-title").textContent = prog.name;
+
+    // View toggle: guided (presentation) vs standard list
+    $(".gym-standard", panel).hidden = gym.focus;
+    $(".gym-focus", panel).hidden = !gym.focus;
+    if (gym.focus) { renderFocus(); return; }
+
     $(".gym-sub", panel).textContent = "Two sessions a week · upper-body & core focus · progressive overload";
     $(".gym-note", panel).textContent = prog.note || "";
 
@@ -1457,6 +1463,12 @@
       if (sets.length) entries[ex.id] = sets;
     });
     if (!Object.keys(entries).length) { $(".gym-save-msg", panel).textContent = "Nothing logged yet — fill in at least one set."; return; }
+    commitGymEntries(entries);
+    renderGym();
+    $(".gym-save-msg", panel).textContent = `Saved ✓ ${sessionDef(gym.session).name} logged for today. Suggestions updated.`;
+  }
+
+  function commitGymEntries(entries) {
     const log = gym.log;
     const today = todayISO();
     const existing = log.sessions.findIndex((s) => s.date === today && s.session === gym.session);
@@ -1464,8 +1476,152 @@
     if (existing >= 0) log.sessions[existing] = rec; else log.sessions.push(rec);
     log.sessions.sort((a, b) => (a.date < b.date ? -1 : 1));
     writeGymLog(log);
-    renderGym();
-    $(".gym-save-msg", panel).textContent = `Saved ✓ ${sessionDef(gym.session).name} logged for today. Suggestions updated.`;
+  }
+
+  // ---------------------------------------------- guided (presentation) mode
+  function focusSteps() {
+    const sess = sessionDef(gym.session);
+    const steps = [];
+    if (Array.isArray(sess.warmup) && sess.warmup.length) steps.push({ type: "warmup" });
+    sess.exercises.forEach((ex, i) => steps.push({ type: "ex", ex, i }));
+    steps.push({ type: "finish" });
+    return steps;
+  }
+  function initDraft() {
+    const sess = sessionDef(gym.session);
+    const ex = {};
+    sess.exercises.forEach((e) => {
+      const sug = suggestion(e);
+      ex[e.id] = Array.from({ length: e.sets }, () => ({ w: sug.weight != null ? String(sug.weight) : "", r: "" }));
+    });
+    gym.draft = { session: gym.session, ex };
+  }
+  function captureStep() {
+    if (!gym.draft) return;
+    const st = focusSteps()[gym.step];
+    if (!st || st.type !== "ex") return;
+    const d = gym.draft.ex[st.ex.id]; if (!d) return;
+    const box = $("#panel-gym .gym-focus");
+    box.querySelectorAll(".gym-f-set").forEach((row) => {
+      const i = Number(row.dataset.set);
+      const w = $(".gym-w", row), r = $(".gym-r", row);
+      if (d[i]) { d[i].w = w ? w.value : ""; d[i].r = r ? r.value : ""; }
+    });
+  }
+  function draftEntries() {
+    const sess = sessionDef(gym.session);
+    const entries = {};
+    sess.exercises.forEach((ex) => {
+      const d = gym.draft.ex[ex.id] || [];
+      const sets = [];
+      d.forEach((s) => {
+        const rv = s.r !== "" && s.r != null ? Number(s.r) : null;
+        if (rv != null) {
+          const wv = s.w !== "" && s.w != null ? Number(s.w) : (ex.bodyweight ? 0 : null);
+          sets.push({ w: wv == null ? 0 : wv, r: rv });
+        }
+      });
+      if (sets.length) entries[ex.id] = sets;
+    });
+    return entries;
+  }
+  function enterFocus() { initDraft(); gym.focus = true; gym.step = 0; renderGym(); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } }
+  function exitFocus() { gym.focus = false; gym.draft = null; gym.step = 0; renderGym(); }
+  function gotoStep(n) { const steps = focusSteps(); gym.step = Math.max(0, Math.min(steps.length - 1, n)); renderFocus(); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } }
+  function doFocusSave() {
+    const entries = draftEntries();
+    const box = $("#panel-gym .gym-focus");
+    const msg = $(".focus-save-msg", box);
+    if (!Object.keys(entries).length) { if (msg) msg.textContent = "Nothing logged yet — go back and fill in at least one set."; return; }
+    const name = sessionDef(gym.session).name;
+    commitGymEntries(entries);
+    exitFocus();
+    const sm = $("#panel-gym .gym-save-msg");
+    if (sm) sm.textContent = `Saved ✓ ${name} logged for today. Suggestions updated.`;
+  }
+  function focusSetRow(ex, i, sug, time) {
+    const d = gym.draft.ex[ex.id];
+    const row = el("div", "gym-f-set focus-set"); row.dataset.set = i;
+    row.append(el("span", "focus-set-n", `Set ${i + 1}`));
+    const w = el("input"); w.type = "number"; w.step = "0.5"; w.min = "0"; w.inputMode = "decimal";
+    w.className = "gym-w"; w.value = d[i].w; w.placeholder = ex.bodyweight ? "+kg" : "kg";
+    const wWrap = el("label", "gym-field"); wWrap.append(w, el("span", "gym-unit", ex.bodyweight ? "+kg" : "kg"));
+    const r = el("input"); r.type = "number"; r.step = "1"; r.min = "0"; r.inputMode = "numeric";
+    r.className = "gym-r"; r.value = d[i].r; r.placeholder = sug.reps != null ? String(sug.reps) : (time ? "sec" : "reps");
+    const rWrap = el("label", "gym-field"); rWrap.append(r, el("span", "gym-unit", time ? "sec" : "reps"));
+    row.append(wWrap, rWrap);
+    return row;
+  }
+  function renderFocus() {
+    const box = $("#panel-gym .gym-focus");
+    const sess = sessionDef(gym.session);
+    const steps = focusSteps();
+    gym.step = Math.max(0, Math.min(steps.length - 1, gym.step));
+    const st = steps[gym.step];
+    box.replaceChildren();
+
+    // Top bar: session, progress, exit
+    const top = el("div", "focus-top");
+    const exit = el("button", "btn btn-ghost focus-exit", "✕ Exit"); exit.type = "button";
+    exit.addEventListener("click", exitFocus);
+    const bar = el("div", "focus-bar"); const fill = el("div", "focus-bar-fill");
+    fill.style.width = `${((gym.step + 1) / steps.length) * 100}%`; bar.append(fill);
+    const prog = el("div", "focus-progress");
+    prog.append(el("span", "focus-count", `${gym.step + 1} / ${steps.length}`), bar);
+    top.append(el("span", "focus-sess", `Session ${sess.id}`), prog, exit);
+    box.append(top);
+
+    const body = el("div", "focus-body");
+    if (st.type === "warmup") {
+      body.append(el("div", "focus-step-label", "Before you start"));
+      body.append(el("h3", "focus-title", "Warm-up"));
+      const ol = el("ol", "focus-warmup");
+      ol.append(...sess.warmup.map((w) => el("li", null, w)));
+      body.append(ol);
+    } else if (st.type === "ex") {
+      const ex = st.ex; const { time } = parseReps(ex.reps); const sug = suggestion(ex); const last = lastEntry(ex.id);
+      body.append(el("div", "focus-step-label", `Exercise ${st.i + 1} of ${sess.exercises.length}`));
+      body.append(el("h3", "focus-title", ex.name));
+      body.append(el("div", "focus-target", `${ex.sets} × ${ex.reps}${ex.rpe ? ` · RPE ${ex.rpe}` : ""}`));
+      body.append(el("div", "focus-sug", sug.text));
+      if (last) {
+        const lastStr = `Last: ${last.sets.map((s) => `${ex.bodyweight ? (Number(s.w) ? "+" + nf1.format(s.w) : "BW") : nf1.format(s.w)}×${s.r}`).join(", ")} (${fmtDay(last.date)})`;
+        body.append(el("div", "focus-last muted small", lastStr));
+      }
+      const sets = el("div", "focus-sets");
+      for (let i = 0; i < ex.sets; i++) sets.append(focusSetRow(ex, i, sug, time));
+      body.append(sets);
+      if (ex.note) body.append(el("p", "focus-note muted small", ex.note));
+      if (ex.rest) body.append(el("div", "focus-rest", `⏱ Rest ${ex.rest} between sets`));
+    } else {
+      body.append(el("h3", "focus-title", "Finish & save"));
+      const entries = draftEntries();
+      const recap = el("div", "focus-recap");
+      if (!Object.keys(entries).length) {
+        recap.append(el("div", "empty", "Nothing logged yet — go back and fill in your sets."));
+      } else {
+        sess.exercises.forEach((ex) => {
+          if (!entries[ex.id]) return;
+          const line = el("div", "focus-recap-line");
+          const sv = entries[ex.id].map((s) => `${ex.bodyweight ? (s.w ? "+" + nf1.format(s.w) : "BW") : nf1.format(s.w)}×${s.r}`).join(", ");
+          line.append(el("span", "focus-recap-name", ex.name.split(" (")[0]), el("span", "focus-recap-sets", sv));
+          recap.append(line);
+        });
+      }
+      body.append(recap);
+      body.append(el("p", "muted small", "Saving logs today's session and updates next week's targets with progressive overload."));
+      body.append(el("div", "focus-save-msg status-msg small"));
+    }
+    box.append(body);
+
+    // Nav
+    const nav = el("div", "focus-nav");
+    const back = el("button", "btn btn-ghost btn-lg", "← Back"); back.type = "button"; back.disabled = gym.step === 0;
+    back.addEventListener("click", () => { captureStep(); gotoStep(gym.step - 1); });
+    const next = el("button", "btn btn-primary btn-lg", st.type === "finish" ? "✓ Save session" : "Next →"); next.type = "button";
+    next.addEventListener("click", () => { captureStep(); if (st.type === "finish") doFocusSave(); else gotoStep(gym.step + 1); });
+    nav.append(back, next);
+    box.append(nav);
   }
 
   function renderGymHistory(panel) {
@@ -1501,6 +1657,8 @@
     $("#gym-save").addEventListener("click", saveGymSession);
     $("#gym-export").addEventListener("click", () => gymJsonDialog("export"));
     $("#gym-import").addEventListener("click", () => gymJsonDialog("import"));
+    const start = $("#gym-start");
+    if (start) start.addEventListener("click", enterFocus);
   }
 
   // ------------------------------------------------------------------ tabs
