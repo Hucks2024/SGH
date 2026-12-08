@@ -296,3 +296,41 @@ def test_sleep_falls_back_to_last_night():
     d = build_dashboard(NoRecentSleep(), _date.today(), 14)
     assert d["sleep"] is not None                       # still shows a sleep...
     assert d["sleep"]["date"] <= (_date.today() - timedelta(days=2)).isoformat()  # ...the most recent one
+
+
+def test_plan_template_expands_to_rolling_dated_sessions():
+    import json
+    import build_static
+
+    anchor = date(2026, 12, 8)                           # a Tuesday
+    out = json.loads(build_static._plan_json(False, [], anchor))
+    sessions = out["sessions"]
+    assert sessions, "template should produce dated sessions"
+
+    # Covers last week through +8 weeks, sorted, with valid UI sport names.
+    monday = anchor - timedelta(days=anchor.weekday())
+    assert any(s["date"] == monday.isoformat() for s in sessions)
+    assert min(s["date"] for s in sessions) <= (monday - timedelta(days=1)).isoformat()
+    assert max(s["date"] for s in sessions) >= (monday + timedelta(weeks=7)).isoformat()
+    assert [s["date"] for s in sessions] == sorted(s["date"] for s in sessions)
+    assert {s["sport"] for s in sessions} <= {"running", "cycling", "swimming", "strength", "walking"}
+
+    # This week carries the new sprint (running) and bike-effort (cycling) days.
+    week = {s["date"]: s for s in sessions
+            if monday.isoformat() <= s["date"] <= (monday + timedelta(days=6)).isoformat()}
+    sports = {s["sport"] for s in week.values()}
+    assert {"running", "cycling", "strength"} <= sports
+
+    # Explicit sessions in plan.json win over the template.
+    import tempfile
+    import pathlib
+    with tempfile.TemporaryDirectory() as td:
+        plan = pathlib.Path(td) / "plan.json"
+        plan.write_text(json.dumps({"sessions": [{"date": "2026-12-25", "sport": "running", "title": "X"}]}))
+        orig = build_static.HERE
+        try:
+            build_static.HERE = pathlib.Path(td)
+            pinned = json.loads(build_static._plan_json(False, [], anchor))
+        finally:
+            build_static.HERE = orig
+    assert len(pinned["sessions"]) == 1 and pinned["sessions"][0]["date"] == "2026-12-25"

@@ -35,13 +35,43 @@ from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
 
 
-def _plan_json(demo: bool, activities: list) -> str:
-    """The published plan.json for the site. Real builds keep the repo's plan;
-    demo builds seed a sample so the calendar isn't empty."""
+def _plan_from_template(tmpl: dict, anchor: date, weeks_back: int = 1, weeks_fwd: int = 8) -> str:
+    """Expand a rolling weekly template into dated sessions around `anchor`."""
+    from datetime import timedelta
+    weekly = tmpl.get("weekly") or []
+    monday = anchor - timedelta(days=anchor.weekday())      # Monday of anchor's week
+    start = monday - timedelta(weeks=weeks_back)
+    sessions = []
+    for w in range(weeks_back + weeks_fwd + 1):
+        week = start + timedelta(weeks=w)
+        for item in weekly:
+            d = week + timedelta(days=int(item.get("dow", 0)))
+            sessions.append({"date": d.isoformat(), "sport": item.get("sport", "strength"),
+                             "title": item.get("title", ""), "km": item.get("km"),
+                             "min": item.get("min"), "notes": item.get("notes", "")})
+    sessions.sort(key=lambda s: s["date"])
+    return json.dumps({"sessions": sessions}, indent=2)
+
+
+def _plan_json(demo: bool, activities: list, anchor: date | None = None) -> str:
+    """The published plan.json for the site. A real build uses explicit sessions
+    in plan.json if there are any; otherwise it expands plan_template.json into a
+    rolling dated plan so the calendar stays current. Demo builds seed a sample."""
     if not demo:
         src = HERE / "plan.json"
         if src.exists():
-            return src.read_text(encoding="utf-8")
+            try:
+                data = json.loads(src.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                data = None
+            if isinstance(data, dict) and data.get("sessions"):
+                return src.read_text(encoding="utf-8")
+        tmpl_path = HERE / "plan_template.json"
+        if tmpl_path.exists():
+            try:
+                return _plan_from_template(json.loads(tmpl_path.read_text(encoding="utf-8")), anchor or date.today())
+            except (ValueError, OSError):
+                pass
         return json.dumps({"sessions": []})
     from datetime import timedelta
     sessions = []
@@ -139,7 +169,7 @@ def main() -> int:
     (out / "records.json").write_text(json.dumps(records, separators=(",", ":")), encoding="utf-8")
     (out / "history.json").write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
     (out / "calendar.json").write_text(json.dumps(calendar, separators=(",", ":")), encoding="utf-8")
-    (out / "plan.json").write_text(_plan_json(demo, calendar["activities"]), encoding="utf-8")
+    (out / "plan.json").write_text(_plan_json(demo, calendar["activities"], end), encoding="utf-8")
     gym_src_file = HERE / "gym.json"
     if gym_src_file.exists():
         (out / "gym.json").write_text(gym_src_file.read_text(encoding="utf-8"), encoding="utf-8")
