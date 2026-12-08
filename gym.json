@@ -1,26 +1,32 @@
 {
   "name": "Lean & Shredded — Upper & Core",
-  "note": "Two sessions a week, upper-body and core focused, with squats and RDLs to keep your posterior chain strong without adding cyclist leg bulk. Double progression: when you hit the top of the rep range on every set, add the suggested weight next time; otherwise keep the weight and add reps. Leanness comes from your huge cardio and your diet — this keeps and builds muscle while you cut.",
+  "note": "Two sessions a week, upper-body and core focused, with squats and RDLs to keep your posterior chain strong without adding cyclist leg bulk. Double progression: when you hit the top of the rep range on every set, add the suggested weight next time; otherwise keep the weight and add reps. Leanness comes from your huge cardio and your diet — this keeps and builds muscle while you cut. Intensity rule: keep the heavy compounds at 1–2 reps in reserve (never grind to failure solo), and save drop-sets-to-failure for the isolation and core finishers only.",
   "unit": "kg",
   "sessions": [
     {
       "id": "A",
       "name": "Session A — Push & Squat",
       "focus": "Upper push, core, squat",
+      "warmup": [
+        "5 min easy bike or row — enough to break a light sweat and raise your core temp.",
+        "Dynamic prep: 10 leg swings each side, 10 band pull-aparts, 10 shoulder dislocates, 10 bodyweight squats.",
+        "Back squat ramp: empty bar × 8, then 2–3 rising sets of 5 up to your first working weight.",
+        "Bench ramp: 1–2 light sets of 5 before your first working set."
+      ],
       "exercises": [
-        {"id": "a1", "name": "Back squat", "sets": 3, "reps": "5", "rpe": "7–8", "inc": 5,
+        {"id": "a1", "name": "Back squat", "sets": 3, "reps": "5", "rpe": "7–8", "rest": "2–3 min", "inc": 5,
          "note": "Maintenance, not mass — your legs are already strong from the bike. Deep and controlled, 2 in reserve."},
-        {"id": "a2", "name": "Weighted pull-up", "sets": 4, "reps": "5–8", "rpe": "8", "inc": 2.5, "bodyweight": true,
+        {"id": "a2", "name": "Weighted pull-up", "sets": 4, "reps": "5–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5, "bodyweight": true,
          "note": "You can do 10 bodyweight, so load it. Log the ADDED weight (0 = bodyweight). Full hang, chin over bar."},
-        {"id": "a3", "name": "Barbell bench press", "sets": 4, "reps": "6–8", "rpe": "8", "inc": 2.5,
+        {"id": "a3", "name": "Barbell bench press", "sets": 4, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5,
          "note": "Main upper push. Controlled down, drive up. Keep 1–2 reps in reserve."},
-        {"id": "a4", "name": "Standing overhead press", "sets": 3, "reps": "6–8", "rpe": "8", "inc": 2.5,
+        {"id": "a4", "name": "Standing overhead press", "sets": 3, "reps": "6–8", "rpe": "8", "rest": "2 min", "inc": 2.5,
          "note": "Shoulders and triceps. Brace the core, no leg drive."},
-        {"id": "a5", "name": "Weighted dip", "sets": 3, "reps": "8–12", "rpe": "9", "inc": 2.5, "bodyweight": true,
-         "note": "Chest and triceps. Log added weight. Lean forward slightly for chest."},
-        {"id": "a6", "name": "Hanging leg raise", "sets": 3, "reps": "10–15", "rpe": "9", "inc": 0, "bodyweight": true,
-         "note": "Core. Slow, no swing. Hold a dumbbell between your feet once 15 is easy."},
-        {"id": "a7", "name": "Ab wheel rollout", "sets": 3, "reps": "8–12", "rpe": "9", "inc": 0, "bodyweight": true,
+        {"id": "a5", "name": "Weighted dip", "sets": 3, "reps": "8–12", "rpe": "9", "rest": "90 s–2 min", "inc": 2.5, "bodyweight": true,
+         "note": "Chest and triceps. Log added weight. Lean forward slightly for chest. Finisher: on your last set drop ~20–30% (or go to bodyweight) with no rest and grind to failure."},
+        {"id": "a6", "name": "Hanging leg raise", "sets": 3, "reps": "10–15", "rpe": "9", "rest": "60 s", "inc": 0, "bodyweight": true,
+         "note": "Core. Slow, no swing. Hold a dumbbell between your feet once 15 is easy. Take the last set to failure."},
+        {"id": "a7", "name": "Ab wheel rollout", "sets": 3, "reps": "8–12", "rpe": "9", "rest": "60 s", "inc": 0, "bodyweight": true,
          "note": "Anti-extension core. Keep ribs down, don't let the back arch."}
       ]
     },
@@ -28,22 +34,28 @@
       "id": "B",
       "name": "Session B — Pull & RDL",
       "focus": "Upper pull, core, hinge",
+      "warmup": [
+        "5 min easy bike or row — enough to break a light sweat and raise your core temp.",
+        "Dynamic prep: 10 cat-camels, 10 band pull-aparts, 10 bodyweight hip hinges, 10 scap pull-ups.",
+        "RDL ramp: 2–3 light sets of 5, feeling the hamstring stretch, rising to your working weight.",
+        "Chin-up: 1 easy bodyweight set of 3–5 before adding weight."
+      ],
       "exercises": [
-        {"id": "b1", "name": "Romanian deadlift", "sets": 3, "reps": "6–8", "rpe": "8", "inc": 5,
+        {"id": "b1", "name": "Romanian deadlift", "sets": 3, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 5,
          "note": "Hamstrings and glutes. Soft knees, flat back, hinge at the hips, feel the stretch."},
-        {"id": "b2", "name": "Weighted chin-up", "sets": 4, "reps": "6–8", "rpe": "8", "inc": 2.5, "bodyweight": true,
+        {"id": "b2", "name": "Weighted chin-up", "sets": 4, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5, "bodyweight": true,
          "note": "Underhand — more biceps. Log added weight. Strict, full range."},
-        {"id": "b3", "name": "Incline dumbbell press", "sets": 4, "reps": "8–10", "rpe": "8", "inc": 2,
+        {"id": "b3", "name": "Incline dumbbell press", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2,
          "note": "Upper chest. 30° bench. Inc is per dumbbell."},
-        {"id": "b4", "name": "Barbell row", "sets": 4, "reps": "8–10", "rpe": "8", "inc": 2.5,
+        {"id": "b4", "name": "Barbell row", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2.5,
          "note": "Back thickness. Flat back, pull to the lower ribs, control the lower."},
-        {"id": "b5", "name": "Lateral raise", "sets": 3, "reps": "12–15", "rpe": "9", "inc": 1,
-         "note": "Delt width — the shredded look. Light and strict, no swing. Inc per dumbbell."},
-        {"id": "b6", "name": "EZ-bar curl + rope pushdown (superset)", "sets": 3, "reps": "10–12", "rpe": "9", "inc": 1.25,
-         "note": "Arms, back to back with no rest between the two. Weight logged is the curl."},
-        {"id": "b7", "name": "Cable crunch", "sets": 3, "reps": "12–15", "rpe": "9", "inc": 2.5,
-         "note": "Weighted core. Crunch with the abs, round the spine, hips still."},
-        {"id": "b8", "name": "Side plank", "sets": 2, "reps": "30–45s each side", "rpe": "8", "inc": 0, "bodyweight": true, "time": true,
+        {"id": "b5", "name": "Lateral raise", "sets": 3, "reps": "12–15", "rpe": "9", "rest": "60–90 s", "inc": 1,
+         "note": "Delt width — the shredded look. Light and strict, no swing. Inc per dumbbell. Finisher: on your last set drop ~20–30% with no rest and grind to failure."},
+        {"id": "b6", "name": "EZ-bar curl + rope pushdown (superset)", "sets": 3, "reps": "10–12", "rpe": "9", "rest": "90 s", "inc": 1.25,
+         "note": "Arms, back to back with no rest between the two. Rest the 90 s after both moves. Weight logged is the curl. Finisher: on the last round drop ~20–30% on both and go to failure."},
+        {"id": "b7", "name": "Cable crunch", "sets": 3, "reps": "12–15", "rpe": "9", "rest": "60 s", "inc": 2.5,
+         "note": "Weighted core. Crunch with the abs, round the spine, hips still. Finisher: on your last set drop ~20–30% with no rest and grind to failure."},
+        {"id": "b8", "name": "Side plank", "sets": 2, "reps": "30–45s each side", "rpe": "8", "rest": "30 s", "inc": 0, "bodyweight": true, "time": true,
          "note": "Anti-lateral-flexion core. Log seconds per side."}
       ]
     }

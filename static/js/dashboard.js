@@ -1380,6 +1380,21 @@
     const did = lastSessionDate(gym.session);
     $(".gym-last", panel).textContent = did ? `Last did ${sess.name.replace(/^Session /, "Session ")} on ${fmtDay(did)}` : "You haven't logged this session yet.";
 
+    // Warm-up
+    const warm = $(".gym-warmup", panel);
+    if (warm) {
+      if (Array.isArray(sess.warmup) && sess.warmup.length) {
+        warm.hidden = false;
+        warm.replaceChildren(
+          el("h3", "gym-warmup-title", "Warm-up"),
+          (() => { const ol = el("ol", "gym-warmup-list"); ol.append(...sess.warmup.map((w) => el("li", null, w))); return ol; })(),
+        );
+      } else {
+        warm.hidden = true;
+        warm.replaceChildren();
+      }
+    }
+
     // Exercise cards
     const list = $(".gym-list", panel);
     list.replaceChildren(...sess.exercises.map((ex) => gymCard(ex)));
@@ -1397,7 +1412,7 @@
     const last = lastEntry(ex.id);
     const card = el("article", "gym-ex");
     const head = el("header", "gym-ex-head");
-    head.append(el("h3", null, ex.name), el("span", "gym-target", `${ex.sets} × ${ex.reps}${ex.rpe ? ` · RPE ${ex.rpe}` : ""}`));
+    head.append(el("h3", null, ex.name), el("span", "gym-target", `${ex.sets} × ${ex.reps}${ex.rpe ? ` · RPE ${ex.rpe}` : ""}${ex.rest ? ` · rest ${ex.rest}` : ""}`));
     card.append(head);
     if (ex.note) card.append(el("p", "gym-ex-note muted small", ex.note));
 
