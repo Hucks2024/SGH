@@ -1,17 +1,23 @@
 {
   "note": "Rolling weekly training template. build_static turns this into dated calendar sessions (last week plus the next 8 weeks) on every build, so the plan stays current. dow: 0 = Monday ... 6 = Sunday. To pin a fixed plan instead, put explicit sessions in plan.json and they win.",
   "weekly": [
-    {"dow": 0, "sport": "walking", "title": "Recovery walk", "min": 45,
-     "notes": "In Leamington without the bike — a brisk walk is good active recovery. Easy pace, get the legs moving."},
+    {"dow": 0, "sport": "walking", "title": "Recovery walk", "min": 60,
+     "notes": "In Leamington without the bike — brisk walk, active recovery. Your easy anchor for the week."},
+    {"dow": 1, "sport": "cycling", "title": "Easy commute ride", "min": 40,
+     "notes": "Santander bike, Marylebone to Fulham after the train. Easy transport pace — counts as aerobic time."},
     {"dow": 1, "sport": "strength", "title": "Gym A — Push & Squat", "min": 45,
-     "notes": "Late, once home from Leamington (train to Marylebone, Santander bike to Fulham). Squat + upper push (guided mode on the Gym tab)."},
-    {"dow": 2, "sport": "running", "title": "Track intervals (speed)", "min": 40,
-     "notes": "Your one quality run — flat track, no hills needed. E.g. 8–10×400 m or 6×800 m a touch faster than 5k pace, with full-ish recoveries. Thorough warm-up and strides first. Kept 48 h before Friday's RDLs."},
+     "notes": "Late, once home. Squat + upper push (guided mode on the Gym tab)."},
+    {"dow": 2, "sport": "running", "title": "Easy steady run — 45–60 min", "min": 55,
+     "notes": "Conversational pace, nose-breathing — pure aerobic base, not a hard run. Easy on the legs before Friday's RDLs."},
+    {"dow": 3, "sport": "cycling", "title": "Easy endurance ride", "min": 90,
+     "notes": "Z2 endurance — steady, all day pace. The engine-building hours. Stretch to 2 h if you want more volume."},
     {"dow": 4, "sport": "cycling", "title": "Bike efforts — VO2/threshold", "min": 90,
      "notes": "Day off, daytime. Flat roads, turbo or a chaingang (no hills) — 5×4 min at VO2, or threshold 2–3×15 min. Ride first, gym in the evening."},
     {"dow": 4, "sport": "strength", "title": "Gym B — Pull & RDL", "min": 45,
-     "notes": "Evening, after the ride. Hinge + upper pull (guided mode on the Gym tab). If the ride cooked your legs, keep the RDLs lighter and higher-rep — don't grind a fatigued hinge."},
+     "notes": "Evening, after the ride. Hinge + upper pull (guided mode on the Gym tab). If the ride cooked your legs, keep the RDLs lighter and higher-rep."},
     {"dow": 5, "sport": "cycling", "title": "Long ride — 2 h", "min": 120,
-     "notes": "Endurance, your big aerobic day. Swap with Sunday if football work lands on Saturday. Sunday is otherwise rest / travel to Leamington."}
+     "notes": "Endurance, your big aerobic day. Swap with Sunday if football work lands on Saturday."},
+    {"dow": 6, "sport": "running", "title": "Easy steady run — 45–60 min", "min": 55,
+     "notes": "Conversational, easy aerobic. Keep it relaxed before the Sunday-night travel to Leamington."}
   ]
 }
