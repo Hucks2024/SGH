@@ -307,17 +307,16 @@ def test_plan_template_expands_to_rolling_dated_sessions():
     sessions = out["sessions"]
     assert sessions, "template should produce dated sessions"
 
-    # Covers last week through +8 weeks, sorted, with valid UI sport names.
-    monday = anchor - timedelta(days=anchor.weekday())
-    assert any(s["date"] == monday.isoformat() for s in sessions)
-    assert min(s["date"] for s in sessions) <= (monday - timedelta(days=1)).isoformat()
-    assert max(s["date"] for s in sessions) >= (monday + timedelta(weeks=7)).isoformat()
+    # Starts from today (no past/missed sessions), runs weeks ahead, sorted.
+    assert min(s["date"] for s in sessions) >= anchor.isoformat()
+    assert max(s["date"] for s in sessions) >= (anchor + timedelta(weeks=7)).isoformat()
     assert [s["date"] for s in sessions] == sorted(s["date"] for s in sessions)
     assert {s["sport"] for s in sessions} <= {"running", "cycling", "swimming", "strength", "walking"}
 
-    # This week carries the new sprint (running) and bike-effort (cycling) days.
+    # The days from today to the end of this week carry runs, rides and gym.
+    monday = anchor - timedelta(days=anchor.weekday())
     week = {s["date"]: s for s in sessions
-            if monday.isoformat() <= s["date"] <= (monday + timedelta(days=6)).isoformat()}
+            if anchor.isoformat() <= s["date"] <= (monday + timedelta(days=6)).isoformat()}
     sports = {s["sport"] for s in week.values()}
     assert {"running", "cycling", "strength"} <= sports
 

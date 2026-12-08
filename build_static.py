@@ -35,17 +35,19 @@ from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
 
 
-def _plan_from_template(tmpl: dict, anchor: date, weeks_back: int = 1, weeks_fwd: int = 8) -> str:
-    """Expand a rolling weekly template into dated sessions around `anchor`."""
+def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
+    """Expand a rolling weekly template into dated sessions from `anchor` (today)
+    forward. Past days are never emitted, so nothing shows up as already missed."""
     from datetime import timedelta
     weekly = tmpl.get("weekly") or []
     monday = anchor - timedelta(days=anchor.weekday())      # Monday of anchor's week
-    start = monday - timedelta(weeks=weeks_back)
     sessions = []
-    for w in range(weeks_back + weeks_fwd + 1):
-        week = start + timedelta(weeks=w)
+    for w in range(weeks_fwd + 1):
+        week = monday + timedelta(weeks=w)
         for item in weekly:
             d = week + timedelta(days=int(item.get("dow", 0)))
+            if d < anchor:                                  # start the plan from today
+                continue
             sessions.append({"date": d.isoformat(), "sport": item.get("sport", "strength"),
                              "title": item.get("title", ""), "km": item.get("km"),
                              "min": item.get("min"), "notes": item.get("notes", "")})

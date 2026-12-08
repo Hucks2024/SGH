@@ -1117,7 +1117,7 @@
     const actual = activity ? [activity.distanceM ? fmtDist(activity.distanceM) : null, activity.durationSec ? fmtHM(activity.durationSec) : null].filter(Boolean).join(" · ") : null;
     const meta = activity ? actual : target;
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
-    chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? ` — done: ${actual}` : status === "missed" ? " — not done" : ""}`;
+    chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? `, done: ${actual}` : status === "missed" ? ", not done" : ""}`;
     chip.style.cursor = "pointer";
     if (!CAL_READONLY) chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
     return chip;
@@ -1321,13 +1321,13 @@
   function suggestion(ex) {
     const { low, high } = parseReps(ex.reps);
     const last = lastEntry(ex.id);
-    if (!last) return { weight: null, reps: low, text: ex.bodyweight && !ex.inc ? `Aim for ${ex.reps}` : `First time — pick a weight you can do for ${ex.reps} with ~2 in reserve`, first: true };
+    if (!last) return { weight: null, reps: low, text: ex.bodyweight && !ex.inc ? `Aim for ${ex.reps}` : `First time, pick a weight you can do for ${ex.reps} with ~2 in reserve`, first: true };
     const weights = last.sets.map((s) => Number(s.w) || 0);
     const reps = last.sets.map((s) => Number(s.r) || 0);
     const topWeight = Math.max(...weights);
     const hitTop = high != null && reps.length >= 1 && reps.every((r) => r >= high);
     if (hitTop && ex.inc > 0) return { weight: Math.round((topWeight + ex.inc) * 100) / 100, reps: low, text: `Add weight: try ${gkg(topWeight + ex.inc)} for ${low}+`, up: true };
-    if (hitTop) return { weight: topWeight || null, reps: high, text: `Add reps or load — you maxed the range last time`, up: true };
+    if (hitTop) return { weight: topWeight || null, reps: high, text: `Add reps or load, you maxed the range last time`, up: true };
     return { weight: topWeight || null, reps: high, text: topWeight ? `Repeat ${gkg(topWeight)}, beat ${Math.max(...reps)} reps` : `Beat ${Math.max(...reps)} reps` };
   }
 
@@ -1376,7 +1376,7 @@
     // Session switcher
     const sw = $(".gym-switch", panel);
     sw.replaceChildren(...prog.sessions.map((s) => {
-      const b = el("button", null, s.name.replace(/^Session [AB] — /, s.id + ": "));
+      const b = el("button", null, s.name.replace(/^Session [AB]: /, s.id + ": "));
       b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(s.id === gym.session));
       b.addEventListener("click", () => { gym.session = s.id; renderGym(); });
       return b;
@@ -1462,7 +1462,7 @@
       }
       if (sets.length) entries[ex.id] = sets;
     });
-    if (!Object.keys(entries).length) { $(".gym-save-msg", panel).textContent = "Nothing logged yet — fill in at least one set."; return; }
+    if (!Object.keys(entries).length) { $(".gym-save-msg", panel).textContent = "Nothing logged yet, fill in at least one set."; return; }
     commitGymEntries(entries);
     renderGym();
     $(".gym-save-msg", panel).textContent = `Saved ✓ ${sessionDef(gym.session).name} logged for today. Suggestions updated.`;
@@ -1532,7 +1532,7 @@
     const entries = draftEntries();
     const box = $("#panel-gym .gym-focus");
     const msg = $(".focus-save-msg", box);
-    if (!Object.keys(entries).length) { if (msg) msg.textContent = "Nothing logged yet — go back and fill in at least one set."; return; }
+    if (!Object.keys(entries).length) { if (msg) msg.textContent = "Nothing logged yet, go back and fill in at least one set."; return; }
     const name = sessionDef(gym.session).name;
     commitGymEntries(entries);
     exitFocus();
@@ -1598,7 +1598,7 @@
       const entries = draftEntries();
       const recap = el("div", "focus-recap");
       if (!Object.keys(entries).length) {
-        recap.append(el("div", "empty", "Nothing logged yet — go back and fill in your sets."));
+        recap.append(el("div", "empty", "Nothing logged yet, go back and fill in your sets."));
       } else {
         sess.exercises.forEach((ex) => {
           if (!entries[ex.id]) return;
