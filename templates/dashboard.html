@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}" data-gym-log-src="gym_log.json"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>

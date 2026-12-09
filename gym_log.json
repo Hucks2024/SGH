@@ -1,0 +1,13 @@
+{
+  "note": "Gym sessions published with the site so every device sees them. Merged with each browser's own log (the browser wins for the same date + session).",
+  "sessions": [
+    {"date": "2026-12-08", "session": "A", "entries": {
+      "a2": [{"w": 0, "r": 6}, {"w": 0, "r": 6}, {"w": 0, "r": 6}, {"w": 0, "r": 6}],
+      "a3": [{"w": 40, "r": 8}, {"w": 40, "r": 8}, {"w": 40, "r": 8}, {"w": 40, "r": 8}],
+      "a4": [{"w": 20, "r": 8}, {"w": 20, "r": 8}, {"w": 20, "r": 8}],
+      "a5": [{"w": 0, "r": 6}, {"w": 0, "r": 6}, {"w": 0, "r": 6}],
+      "a6": [{"w": 0, "r": 8}, {"w": 0, "r": 8}, {"w": 0, "r": 8}],
+      "a7": [{"w": 0, "r": 8}, {"w": 0, "r": 8}, {"w": 0, "r": 8}]
+    }}
+  ]
+}

@@ -995,6 +995,7 @@
       const [actRes, planRes] = await Promise.all([
         fetch(actUrl, { headers: { Accept: "application/json" } }),
         fetch(`${planUrl}?t=${Date.now()}`, { headers: { Accept: "application/json" } }).catch(() => null),
+        loadPublishedGymLog(),
       ]);
       const body = await actRes.json().catch(() => ({}));
       if (actRes.status === 401 && body.reauth) { window.location.href = "/login"; return; }
@@ -1032,7 +1033,7 @@
   function dayView(iso) {
     const planned = cal.plan.filter((s) => s.date === iso);
     const acts = (cal.activities || []).filter((a) => a.date === iso).slice();
-    const gymLog = readGymLog();
+    const gymLog = allGymLog();
     const used = new Set();
     const items = planned.map((s) => {
       const i = acts.findIndex((a, idx) => !used.has(idx) && a.category === SPORTS[s.sport].cat);
@@ -1296,6 +1297,25 @@
 
   // ------------------------------------------------------------------ Gym
   const GYM_SRC = document.body.dataset.gymSrc || null;
+  const GYM_LOG_SRC = document.body.dataset.gymLogSrc || "gym_log.json";
+  let gymPublished = null;   // the log published with the site, so every device sees it
+  async function loadPublishedGymLog() {
+    if (gymPublished) return gymPublished;
+    try {
+      const r = await fetch(`${GYM_LOG_SRC}?t=${Date.now()}`, { headers: { Accept: "application/json" } });
+      gymPublished = r.ok ? await r.json() : null;
+    } catch (e) { gymPublished = null; }
+    if (!gymPublished || !Array.isArray(gymPublished.sessions)) gymPublished = { sessions: [] };
+    return gymPublished;
+  }
+  // Device log wins over the published one for the same date + session.
+  function allGymLog() {
+    const key = (x) => `${x.date}|${x.session}`;
+    const m = new Map();
+    ((gymPublished && gymPublished.sessions) || []).forEach((x) => m.set(key(x), x));
+    readGymLog().sessions.forEach((x) => m.set(key(x), x));
+    return { sessions: [...m.values()].sort((a, b) => (a.date < b.date ? -1 : 1)) };
+  }
   const GYM_KEY = "shux-gym-v1";
   const gym = { program: null, log: null, session: null, loaded: false, loading: null, focus: false, step: 0, draft: null };
 
@@ -1348,7 +1368,8 @@
       const res = await fetch(url, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(`Couldn't load the program (${res.status})`);
       gym.program = await res.json();
-      gym.log = readGymLog();
+      await loadPublishedGymLog();
+      gym.log = allGymLog();
       if (!gym.session) { const lastId = gym.log.sessions.length ? gym.log.sessions[gym.log.sessions.length - 1].session : null; gym.session = lastId === "A" ? "B" : "A"; }
       gym.loaded = true;
     })();

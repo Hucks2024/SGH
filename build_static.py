@@ -187,6 +187,10 @@ def main() -> int:
     gym_src_file = HERE / "gym.json"
     if gym_src_file.exists():
         (out / "gym.json").write_text(gym_src_file.read_text(encoding="utf-8"), encoding="utf-8")
+    gym_log_file = HERE / "gym_log.json"
+    (out / "gym_log.json").write_text(
+        gym_log_file.read_text(encoding="utf-8") if gym_log_file.exists() and not demo else '{"sessions": []}',
+        encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"Built {out} for {payload['anchorDate']} ({len(payload['activities'])} activities, "
           f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'}; "

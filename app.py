@@ -288,6 +288,12 @@ def create_app(config: dict | None = None) -> Flask:
             return app.response_class(src.read_text(encoding="utf-8"), mimetype="application/json")
         return jsonify(error="No program"), 404
 
+    @app.get("/gym_log.json")
+    def gym_log_json():
+        src = Path(__file__).resolve().parent / "gym_log.json"
+        body = src.read_text(encoding="utf-8") if src.exists() else '{"sessions": []}'
+        return app.response_class(body, mimetype="application/json")
+
     @app.get("/plan.json")
     def plan_json():
         src = Path(__file__).resolve().parent / "plan.json"
