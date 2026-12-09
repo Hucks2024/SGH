@@ -1485,6 +1485,8 @@
     if (existing >= 0) log.sessions[existing] = rec; else log.sessions.push(rec);
     log.sessions.sort((a, b) => (a.date < b.date ? -1 : 1));
     writeGymLog(log);
+    // Reflect the logged session on the calendar straight away (same device/session).
+    try { if (cal.loaded) renderCalendar(); } catch (e) { /* calendar not open yet */ }
   }
 
   // ---------------------------------------------- guided (presentation) mode
