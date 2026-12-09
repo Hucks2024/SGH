@@ -302,21 +302,29 @@ def test_plan_template_expands_to_rolling_dated_sessions():
     import json
     import build_static
 
-    anchor = date(2026, 12, 8)                           # a Tuesday
+    # "Today" a week after the template's fixed start (2026-12-08).
+    anchor = date(2026, 12, 15)
     out = json.loads(build_static._plan_json(False, [], anchor))
     sessions = out["sessions"]
     assert sessions, "template should produce dated sessions"
 
-    # Starts from today (no past/missed sessions), runs weeks ahead, sorted.
-    assert min(s["date"] for s in sessions) >= anchor.isoformat()
+    # Nothing before the fixed start; days since the start stay in (so completed
+    # recent sessions still show); horizon runs weeks past today; sorted.
+    assert min(s["date"] for s in sessions) >= "2026-12-08"
+    assert any(s["date"] < anchor.isoformat() for s in sessions), "recent past since start kept"
     assert max(s["date"] for s in sessions) >= (anchor + timedelta(weeks=7)).isoformat()
     assert [s["date"] for s in sessions] == sorted(s["date"] for s in sessions)
     assert {s["sport"] for s in sessions} <= {"running", "cycling", "swimming", "strength", "walking"}
 
-    # The days from today to the end of this week carry runs, rides and gym.
+    # The 8 Dec commute ride is skipped, but Gym A that day stays.
+    dec8 = [s["title"] for s in sessions if s["date"] == "2026-12-08"]
+    assert "Easy commute ride" not in dec8
+    assert any(t.startswith("Gym A") for t in dec8)
+
+    # A full week carries runs, rides and gym.
     monday = anchor - timedelta(days=anchor.weekday())
     week = {s["date"]: s for s in sessions
-            if anchor.isoformat() <= s["date"] <= (monday + timedelta(days=6)).isoformat()}
+            if monday.isoformat() <= s["date"] <= (monday + timedelta(days=6)).isoformat()}
     sports = {s["sport"] for s in week.values()}
     assert {"running", "cycling", "strength"} <= sports
 

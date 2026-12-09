@@ -1032,11 +1032,20 @@
   function dayView(iso) {
     const planned = cal.plan.filter((s) => s.date === iso);
     const acts = (cal.activities || []).filter((a) => a.date === iso).slice();
+    const gymLog = readGymLog();
     const used = new Set();
     const items = planned.map((s) => {
       const i = acts.findIndex((a, idx) => !used.has(idx) && a.category === SPORTS[s.sport].cat);
       if (i >= 0) used.add(i);
-      return { session: s, activity: i >= 0 ? acts[i] : null };
+      let activity = i >= 0 ? acts[i] : null;
+      // A Gym A/B session also counts as done if it was logged in the Gym tab that day.
+      if (!activity && s.sport === "strength") {
+        const m = /gym\s*([ab])\b/i.exec(s.title || "");
+        if (m && gymLog.sessions.some((g) => g.date === iso && g.session === m[1].toUpperCase())) {
+          activity = { loggedInGym: true, durationSec: (s.min || 0) * 60 };
+        }
+      }
+      return { session: s, activity };
     });
     const extras = acts.filter((_, i) => !used.has(i));
     return { items, extras };
@@ -1099,8 +1108,8 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "This is your published plan. Sessions tick off automatically when a Garmin activity of the same sport lands on the day. Edit the plan in the app."
-      : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off automatically when a Garmin activity of the same sport lands on the day.");
+      ? "This is your published plan. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab. Edit the plan in the app."
+      : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
   }

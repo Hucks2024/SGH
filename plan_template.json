@@ -1,5 +1,6 @@
 {
-  "note": "Rolling weekly training template. build_static turns this into dated calendar sessions (from today through the next several weeks) on every build, so the plan stays current. dow: 0 = Monday ... 6 = Sunday. 'skip' drops a single dated session (match by date + title) without changing the weekly pattern. To pin a fixed plan instead, put explicit sessions in plan.json and they win.",
+  "note": "Rolling weekly training template. build_static turns this into dated calendar sessions over [start, today + several weeks] on every build, so the plan stays current. 'start' is the fixed plan start date: nothing before it is shown, and days since it stay in so completed sessions still show. dow: 0 = Monday ... 6 = Sunday. 'skip' drops a single dated session (match by date + title) without changing the weekly pattern. To pin a fixed plan instead, put explicit sessions in plan.json and they win.",
+  "start": "2026-12-08",
   "skip": [
     {"date": "2026-12-08", "title": "Easy commute ride"}
   ],

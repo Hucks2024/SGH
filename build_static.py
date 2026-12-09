@@ -36,18 +36,27 @@ from records import build_records, fetch_all  # noqa: E402
 
 
 def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
-    """Expand a rolling weekly template into dated sessions from `anchor` (today)
-    forward. Past days are never emitted, so nothing shows up as already missed."""
+    """Expand a weekly template into dated sessions over [start, today + weeks_fwd],
+    where start is the plan's fixed start date (tmpl['start'], default = today).
+    Nothing before the start date is emitted, so sessions that predate the plan never
+    show as missed; days since the start stay in so completed sessions still show."""
     from datetime import timedelta
     weekly = tmpl.get("weekly") or []
     skip = {(s.get("date"), s.get("title")) for s in (tmpl.get("skip") or [])}  # one-off removals
-    monday = anchor - timedelta(days=anchor.weekday())      # Monday of anchor's week
+    try:
+        start = date.fromisoformat(tmpl["start"]) if tmpl.get("start") else anchor
+    except (ValueError, TypeError):
+        start = anchor
+    monday = start - timedelta(days=start.weekday())        # Monday of the start week
+    horizon = anchor + timedelta(weeks=weeks_fwd)           # how far ahead of today to plan
     sessions = []
-    for w in range(weeks_fwd + 1):
+    w = 0
+    while monday + timedelta(weeks=w) <= horizon:
         week = monday + timedelta(weeks=w)
+        w += 1
         for item in weekly:
             d = week + timedelta(days=int(item.get("dow", 0)))
-            if d < anchor:                                  # start the plan from today
+            if d < start or d > horizon:                    # keep to [start, horizon]
                 continue
             if (d.isoformat(), item.get("title", "")) in skip:  # skipped this date only
                 continue
