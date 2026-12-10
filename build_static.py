@@ -30,7 +30,7 @@ from app import _load_dotenv, create_app  # noqa: E402
 from demo_client import DemoClient  # noqa: E402
 from garmin_client import GarminError, PersonalApiClient  # noqa: E402
 from garmin_service import MAX_TREND_DAYS, build_dashboard  # noqa: E402
-from calendar_data import build_calendar  # noqa: E402
+from calendar_data import build_calendar, merge_manual  # noqa: E402
 from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
 
@@ -162,6 +162,8 @@ def main() -> int:
         calendar = build_calendar(client, end)
     except Exception as exc:  # noqa: BLE001
         calendar = {"activities": [], "errors": {"all": str(exc)}}
+    if not demo:
+        merge_manual(calendar, HERE / "manual_activities.json")
     calendar["demo"] = demo
 
     out = Path(args.out).resolve()

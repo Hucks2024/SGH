@@ -14,6 +14,7 @@ import logging
 import os
 import secrets
 import threading
+from pathlib import Path
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -25,7 +26,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, ses
 from demo_client import DemoClient
 from garmin_client import GarminAuthError, GarminError, PersonalApiClient
 from garmin_service import MAX_TREND_DAYS, build_dashboard
-from calendar_data import build_calendar
+from calendar_data import build_calendar, merge_manual
 from history import build_history
 from records import build_records
 
@@ -274,6 +275,8 @@ def create_app(config: dict | None = None) -> Flask:
             return jsonify(hit[1])
         try:
             payload = build_calendar(s.client, None)
+            if not s.demo:
+                merge_manual(payload, Path(__file__).resolve().parent / "manual_activities.json")
         except GarminAuthError as exc:
             store.delete(session.get("sid"))
             return jsonify(error=str(exc), reauth=True), 401

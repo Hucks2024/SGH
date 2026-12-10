@@ -1,0 +1,16 @@
+{
+  "note": "Sessions Garmin didn't record (e.g. studio yoga). Merged into the calendar on every build. Durations are approximate: classes assumed 60 min.",
+  "activities": [
+    {"date": "2026-11-04", "time": "18:30", "sport": "yoga", "name": "Power Flow", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-06", "time": "13:00", "sport": "yoga", "name": "Yin Yoga", "place": "Wandsworth", "min": 60},
+    {"date": "2026-11-08", "time": "17:45", "sport": "yoga", "name": "Flow to Restore", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-10", "time": "18:45", "sport": "yoga", "name": "Yin & Sound", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-13", "time": "13:00", "sport": "yoga", "name": "Yin Yoga", "place": "Wandsworth", "min": 60},
+    {"date": "2026-11-13", "time": "18:30", "sport": "yoga", "name": "Flow to Restore", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-17", "time": "18:45", "sport": "yoga", "name": "Yin & Sound", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-19", "time": "18:00", "sport": "yoga", "name": "Vinyasa Flow", "place": "Fulham South", "min": 60},
+    {"date": "2026-11-22", "time": "16:30", "sport": "yoga", "name": "Vinyasa Flow", "place": "Fulham South", "min": 60},
+    {"date": "2026-12-02", "time": "18:30", "sport": "yoga", "name": "Power Flow", "place": "Fulham South", "min": 60},
+    {"date": "2026-12-08", "time": "18:45", "sport": "yoga", "name": "Yin & Sound", "place": "Fulham South", "min": 60}
+  ]
+}

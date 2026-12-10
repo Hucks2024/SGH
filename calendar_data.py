@@ -28,8 +28,8 @@ _CATEGORY = {
                 "virtual_ride", "e_bike_fitness", "e_bike_mountain", "cyclocross"),
     "swimming": ("lap_swimming", "open_water_swimming", "swimming"),
     "walking": ("walking", "hiking", "casual_walking", "speed_walking"),
-    "strength": ("strength_training", "indoor_cardio", "pilates", "yoga", "mobility",
-                 "bouldering", "rock_climbing"),
+    "strength": ("strength_training", "indoor_cardio", "mobility", "bouldering", "rock_climbing"),
+    "yoga": ("yoga", "pilates", "breathwork"),
 }
 
 
@@ -109,3 +109,42 @@ def build_calendar(client: Any, end: date | None = None, limit: int = RECENT_LIM
         "errors": errors,
         "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+
+
+def manual_activities(path: Any) -> list[dict]:
+    """Hand-entered sessions Garmin never saw (studio classes), in the calendar's shape."""
+    import json
+    from pathlib import Path
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out: list[dict] = []
+    for i, a in enumerate(raw.get("activities") or []):
+        day = str(a.get("date") or "")
+        if len(day) != 10:
+            continue
+        sport = a.get("sport") or "other"
+        name = a.get("name") or "Activity"
+        if a.get("place"):
+            name = f"{name} ({a['place']})"
+        out.append({
+            "id": f"manual-{day}-{i}", "date": day, "name": name, "type": sport,
+            "category": sport if sport in _CATEGORY else category_of(sport),
+            "distanceM": None, "durationSec": int(a["min"] * 60) if a.get("min") else None,
+            "elevationGain": None, "avgHR": None, "load": None, "aerobicTE": None, "calories": None,
+            "manual": True,
+        })
+    return out
+
+
+def merge_manual(payload: dict, path: Any) -> dict:
+    """Add the manual sessions to a calendar payload (respecting its endDate)."""
+    extra = manual_activities(path)
+    end = payload.get("endDate")
+    if end:
+        extra = [a for a in extra if a["date"] <= end]
+    acts = list(payload.get("activities") or []) + extra
+    acts.sort(key=lambda a: a["date"], reverse=True)
+    payload["activities"] = acts
+    return payload

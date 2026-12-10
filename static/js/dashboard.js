@@ -955,6 +955,7 @@
     swimming: { label: "Swimming", short: "Swim", cat: "swimming", var: "--series-3" },
     strength: { label: "Strength", short: "Gym", cat: "strength", var: "--series-4" },
     walking: { label: "Walking", short: "Walk", cat: "walking", var: "--muted-series" },
+    yoga: { label: "Yoga", short: "Yoga", cat: "yoga", var: "--series-5" },
   };
   const sportColor = (key) => css((SPORTS[key] || SPORTS.strength).var);
   const catToSport = (c) => Object.keys(SPORTS).find((k) => SPORTS[k].cat === c) || "strength";

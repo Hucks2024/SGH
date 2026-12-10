@@ -268,7 +268,8 @@ def test_calendar_categories_match_ui():
     assert category_of("gravel_cycling") == "cycling"
     assert category_of("open_water_swimming") == "swimming"
     assert category_of("hiking") == "walking"
-    assert category_of("yoga") == "strength"
+    assert category_of("yoga") == "yoga"
+    assert category_of("strength_training") == "strength"
     assert category_of("skiing") == "other"
 
     acts = normalize_for_calendar([
@@ -314,7 +315,7 @@ def test_plan_template_expands_to_rolling_dated_sessions():
     assert any(s["date"] < anchor.isoformat() for s in sessions), "recent past since start kept"
     assert max(s["date"] for s in sessions) >= (anchor + timedelta(weeks=7)).isoformat()
     assert [s["date"] for s in sessions] == sorted(s["date"] for s in sessions)
-    assert {s["sport"] for s in sessions} <= {"running", "cycling", "swimming", "strength", "walking"}
+    assert {s["sport"] for s in sessions} <= {"running", "cycling", "swimming", "strength", "walking", "yoga"}
 
     # The 8 Dec commute ride is skipped, but Gym A that day stays.
     dec8 = [s["title"] for s in sessions if s["date"] == "2026-12-08"]
@@ -341,3 +342,23 @@ def test_plan_template_expands_to_rolling_dated_sessions():
         finally:
             build_static.HERE = orig
     assert len(pinned["sessions"]) == 1 and pinned["sessions"][0]["date"] == "2026-12-25"
+
+
+def test_manual_activities_merge_into_calendar(tmp_path):
+    import json
+    from calendar_data import merge_manual
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps({"activities": [
+        {"date": "2026-12-08", "sport": "yoga", "name": "Yin & Sound", "place": "Fulham South", "min": 60},
+        {"date": "2026-12-20", "sport": "yoga", "name": "Future class", "min": 60},
+    ]}))
+    payload = {"activities": [{"date": "2026-12-09", "category": "running"}], "endDate": "2026-12-10"}
+    merge_manual(payload, f)
+    acts = payload["activities"]
+    assert [a["date"] for a in acts] == ["2026-12-09", "2026-12-08"]
+    assert acts[1]["category"] == "yoga" and acts[1]["durationSec"] == 3600
+    assert acts[1]["name"] == "Yin & Sound (Fulham South)"
+    # the repo's file parses
+    from calendar_data import manual_activities
+    from pathlib import Path
+    assert len(manual_activities(Path(__file__).resolve().parent.parent / "manual_activities.json")) == 11
