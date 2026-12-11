@@ -20,7 +20,7 @@
       "sport": "cycling",
       "title": "Easy commute ride",
       "min": 40,
-      "notes": "Santander bike, Marylebone to Fulham after the train. Easy transport pace, recovery, under ~165 W. Counts as aerobic time."
+      "notes": "Santander bike, Marylebone to Fulham after the train. Easy transport pace, recovery, under ~150 W. Counts as aerobic time."
     },
     {
       "dow": 1,
@@ -41,14 +41,14 @@
       "sport": "cycling",
       "title": "Easy endurance ride",
       "min": 90,
-      "notes": "Z2 endurance, target NP 195–210 W (range 170–225), all-day pace you can chat at. The engine-building hours. Stretch to 2 h if you want more volume."
+      "notes": "Z2 endurance, target NP 180–195 W (range 165–195), all-day pace you can chat at. The engine-building hours. Stretch to 2 h if you want more volume."
     },
     {
       "dow": 4,
       "sport": "cycling",
       "title": "Bike efforts: VO2/threshold",
       "min": 90,
-      "notes": "Day off, daytime. Flat roads, turbo or a chaingang (no hills). VO2 5×4 min at 320–360 W, or threshold 2–3×15 min at 285–315 W. Ride first, gym in the evening."
+      "notes": "Day off, daytime. Flat roads, turbo, a chaingang or Sawyers Hill reps in Richmond Park. VO2 5×3–4 min at 285–310 W, or threshold 2–3×15 min at 235–255 W. Build: weeks 1–2 5×3–4 min, weeks 3–4 6×4 min (+10–15 W if steady), then a 20-min test around mid-January to reset targets (current estimate FTP ~255 W). Ride first, gym in the evening."
     },
     {
       "dow": 4,
@@ -69,7 +69,7 @@
       "sport": "cycling",
       "title": "Long ride: 2 h",
       "min": 120,
-      "notes": "Endurance, your big aerobic day. NP 195–210 W (range 170–225), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
+      "notes": "Endurance, your big aerobic day. NP 180–195 W (range 165–195), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
     }
   ]
 }
