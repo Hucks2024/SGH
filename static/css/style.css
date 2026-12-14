@@ -510,3 +510,16 @@ h1, h2, .focus-title, .subhead, .cal-nav h2, .brand, .tile-value, .record-value 
 .tile-value, .record-value { letter-spacing: -0.02em; }
 .btn-primary:hover, .tabs a[aria-selected="true"]:hover { box-shadow: 0 16px 44px -10px rgba(255, 31, 143, .85); }
 ::selection { background: #ff4fa8; color: #fff; }
+
+/* ---- reshuffle (move sessions) ---- */
+.cal-movebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
+.cal-chip[draggable="true"] { cursor: grab; }
+.cal-chip[draggable="true"]:active { cursor: grabbing; }
+.cal-moved { outline: 1px dashed color-mix(in srgb, var(--sport) 70%, transparent); outline-offset: -1px; }
+.cal-moving { box-shadow: 0 0 0 2px var(--accent), var(--glow); }
+.cal-target { cursor: copy; }
+.cal-target:hover, .cal-drop { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash), inset 0 0 0 1px var(--accent); }
+.cal-move-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.cal-move-ctl .btn { padding: 6px 12px; font-size: 13px; }
+.cal-move-from { margin-left: 4px; }
+.cal-movebar.is-moving { position: fixed; left: 12px; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30; margin: 0 auto; max-width: 560px; background: color-mix(in srgb, var(--page) 80%, var(--accent) 20%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--glow), 0 10px 30px rgba(0,0,0,.35); }

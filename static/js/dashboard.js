@@ -987,6 +987,34 @@
   }
   const parsePlan = (raw) => (Array.isArray(raw) ? raw : (raw && raw.sessions) || []).map(normSession).filter(Boolean);
 
+  // ---- reshuffling: on the published site, moved sessions are kept per device as
+  // {"<original date>|<title>": "<new date>"} and applied on top of plan.json ----
+  const MOVES_KEY = "shux-moves-v1";
+  const moveKey = (s) => `${s.origDate || s.date}|${s.title}`;
+  function readMoves() {
+    try { const r = JSON.parse(localStorage.getItem(MOVES_KEY) || "{}"); return r && typeof r === "object" ? r : {}; } catch (e) { return {}; }
+  }
+  function writeMoves(m) {
+    try { localStorage.setItem(MOVES_KEY, JSON.stringify(m)); } catch (e) { /* private mode */ }
+  }
+  function applyMoves(sessions) {
+    const m = readMoves();
+    return sessions.map((s) => {
+      const k = `${s.date}|${s.title}`;
+      const to = m[k];
+      return to && /^\d{4}-\d{2}-\d{2}$/.test(to) && to !== s.date ? { ...s, origDate: s.date, date: to } : s;
+    });
+  }
+  function moveSession(session, toIso) {
+    const m = readMoves();
+    const k = moveKey(session);
+    if (toIso === (session.origDate || session.date)) delete m[k]; else m[k] = toIso;
+    writeMoves(m);
+    cal.plan = applyMoves(cal.published.slice());
+    cal.moving = null;
+    renderCalendar();
+  }
+
   async function loadCalendar(refresh = false) {
     if (cal.loaded && !refresh) return;
     if (cal.loading && !refresh) return cal.loading;
@@ -1006,7 +1034,7 @@
       cal.fetchedAt = body.fetchedAt;
       try { cal.published = planRes && planRes.ok ? parsePlan(await planRes.json()) : []; } catch (e) { cal.published = []; }
       const stored = CAL_READONLY ? null : readStored();
-      cal.plan = stored ? parsePlan(stored) : cal.published.slice();
+      cal.plan = stored ? parsePlan(stored) : (CAL_READONLY ? applyMoves(cal.published.slice()) : cal.published.slice());
       cal.loaded = true;
     })();
     try { await cal.loading; } finally { cal.loading = null; }
@@ -1102,15 +1130,28 @@
       });
       extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
 
-      cell.addEventListener("click", () => (CAL_READONLY ? openDay(iso) : openSession({ date: iso })));
+      cell.addEventListener("click", () => {
+        if (cal.moving) { moveSession(cal.moving, iso); return; }
+        return CAL_READONLY ? openDay(iso) : openSession({ date: iso });
+      });
+      if (CAL_READONLY) {
+        cell.addEventListener("dragover", (e) => { if (cal.dragging) { e.preventDefault(); cell.classList.add("cal-drop"); } });
+        cell.addEventListener("dragleave", () => cell.classList.remove("cal-drop"));
+        cell.addEventListener("drop", (e) => {
+          e.preventDefault(); cell.classList.remove("cal-drop");
+          if (cal.dragging) { const s = cal.dragging; cal.dragging = null; moveSession(s, iso); }
+        });
+      }
+      if (cal.moving) cell.classList.add("cal-target");
       grid.append(cell);
     }
 
     renderCalSummary(panel, mStat);
+    renderMoveBar(panel);
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "This is your published plan. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab. Edit the plan in the app."
+      ? "Reshuffle your week: drag a session to another day, or tap a day, then Move. Moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
       : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
@@ -1130,7 +1171,17 @@
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `${SPORTS[session.sport].label}: ${title}${target ? ` (target ${target})` : ""}${activity ? `, done: ${actual}` : status === "missed" ? ", not done" : ""}`;
     chip.style.cursor = "pointer";
+    if (session.origDate) chip.classList.add("cal-moved");
+    if (cal.moving && cal.moving === session) chip.classList.add("cal-moving");
     if (!CAL_READONLY) chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
+    else if (status !== "done") {
+      chip.draggable = true;
+      chip.addEventListener("dragstart", (e) => {
+        cal.dragging = session;
+        try { e.dataTransfer.setData("text/plain", moveKey(session)); e.dataTransfer.effectAllowed = "move"; } catch (err) { /* old browsers */ }
+      });
+      chip.addEventListener("dragend", () => { cal.dragging = null; });
+    }
     return chip;
   }
 
@@ -1143,6 +1194,34 @@
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `Unplanned: ${a.name} (${meta})`;
     return chip;
+  }
+
+  function renderMoveBar(panel) {
+    let bar = $(".cal-movebar", panel);
+    if (!bar) {
+      bar = el("div", "cal-movebar");
+      $(".cal-weekhead", panel).before(bar);
+    }
+    bar.replaceChildren();
+    bar.classList.toggle("is-moving", !!cal.moving);
+    const count = Object.keys(readMoves()).length;
+    if (cal.moving) {
+      const s = cal.moving;
+      bar.append(el("span", "cal-movebar-text", `Moving “${s.title || SPORTS[s.sport].label}”: tap the day you want it on.`));
+      const cancel = el("button", "btn btn-ghost", "Cancel"); cancel.type = "button";
+      cancel.addEventListener("click", () => { cal.moving = null; renderCalendar(); });
+      bar.append(cancel);
+      bar.hidden = false;
+    } else if (CAL_READONLY && count) {
+      bar.append(el("span", "cal-movebar-text muted", `${count} session${count === 1 ? "" : "s"} moved on this device.`));
+      const reset = el("button", "btn btn-ghost", "Undo all moves"); reset.type = "button";
+      reset.addEventListener("click", () => {
+        if (!confirm("Put every moved session back on its original day?")) return;
+        writeMoves({}); cal.plan = applyMoves(cal.published.slice()); renderCalendar();
+      });
+      bar.append(reset);
+      bar.hidden = false;
+    } else bar.hidden = true;
   }
 
   function renderCalSummary(panel, s) {
@@ -1208,7 +1287,25 @@
     const meta = [SPORTS[session.sport].label, target || null, past ? "not done" : "planned"].filter(Boolean).join(" · ");
     row.append(el("div", "cal-day-meta", meta));
     if (session.notes) row.append(el("div", "cal-day-notes", session.notes));
+    if (CAL_READONLY) row.append(moveControls(session));
     return row;
+  }
+
+  function moveControls(session) {
+    const box = el("div", "cal-move-ctl");
+    const shift = (n) => { const d = new Date(`${session.date}T12:00:00`); d.setDate(d.getDate() + n); return isoOf(d); };
+    const mk = (label, fn, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.addEventListener("click", fn); return b; };
+    const close = () => { const dlg = $("#cal-day"); if (dlg) dlg.close(); };
+    box.append(
+      mk("← Day", () => { close(); moveSession(session, shift(-1)); }),
+      mk("Move…", () => { close(); cal.moving = session; renderCalendar(); }, "btn btn-primary"),
+      mk("Day →", () => { close(); moveSession(session, shift(1)); }),
+    );
+    if (session.origDate) {
+      box.append(el("span", "cal-move-from muted small", `moved from ${fmtDay(session.origDate)}`),
+        mk("Put back", () => { close(); moveSession(session, session.origDate); }));
+    }
+    return box;
   }
 
   function openDay(iso) {
@@ -1739,6 +1836,7 @@
     if (!dateInput) { /* static build has no date picker */ }
     else dateInput.max = new Date().toISOString().slice(0, 10);
     if (dateInput) dateInput.addEventListener("change", () => { state.endDate = dateInput.value || null; load(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cal.moving) { cal.moving = null; renderCalendar(); } });
     $("#refresh").addEventListener("click", () => {
       if (currentTab() === "health") load(true);
       else if (currentTab() === "years") showYears(true);
