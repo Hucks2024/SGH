@@ -140,7 +140,7 @@ def test_static_build_demo(tmp_path):
     data = json.loads((out / "data.json").read_text())
     assert data["demo"] is True and len(data["trend"]) == 28
     assert (out / "static/vendor/chart.umd.min.js").exists() and (out / ".nojekyll").exists()
-    assert 'data-records-src="records.json"' in html and 'id="panel-cycling"' in html
+    assert 'data-records-src="records.json"' in html and 'id="panel-cycling"' not in html and 'id="tab-calendar"' in html
     rec = json.loads((out / "records.json").read_text())
     assert rec["running"]["records"] and rec["cycling"]["powerCurve"] and not rec["errors"]
 

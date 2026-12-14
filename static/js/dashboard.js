@@ -1087,7 +1087,7 @@
     $("#cal-title").textContent = month.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
     const head = $(".cal-weekhead", panel);
-    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Week"];
     head.replaceChildren(...names.map((n) => el("div", "cal-weekhead-cell", n)));
 
     const grid = $(".cal-grid", panel);
@@ -1098,9 +1098,15 @@
     const today = todayISO();
     const end = cal.endDate;                            // completion only known up to here
     let mStat = { planned: 0, done: 0, missed: 0, planKm: 0, doneKm: 0, planMin: 0, doneMin: 0, extras: 0 };
+    let wk = null;
+    const lastOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0);
 
     for (let i = 0; i < 42; i++) {
       const d = new Date(gridStart); d.setDate(gridStart.getDate() + i);
+      if (i % 7 === 0) {
+        if (d > lastOfMonth) break;                       // no trailing week wholly in the next month
+        wk = { planned: 0, done: 0, planMin: 0, doneMin: 0, load: 0, km: 0 };
+      }
       const iso = isoOf(d);
       const inMonth = d.getMonth() === month.getMonth();
       const cell = el("div", "cal-cell");
@@ -1126,9 +1132,15 @@
           if (activity) { mStat.done++; mStat.doneKm += (activity.distanceM || 0) / 1000; mStat.doneMin += (activity.durationSec || 0) / 60; }
           else if (status === "missed") mStat.missed++;
         }
+        wk.planned++; wk.planMin += session.min || 0;
+        if (activity) { wk.done++; wk.doneMin += (activity.durationSec || 0) / 60; wk.load += activity.load || 0; wk.km += (activity.distanceM || 0) / 1000; }
         cell.append(sessionChip(session, activity, status));
       });
-      extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
+      extras.forEach((a) => {
+        if (inMonth) mStat.extras++;
+        wk.doneMin += (a.durationSec || 0) / 60; wk.load += a.load || 0; wk.km += (a.distanceM || 0) / 1000;
+        cell.append(extraChip(a));
+      });
 
       cell.dataset.iso = iso;
       cell.addEventListener("click", () => {
@@ -1138,10 +1150,17 @@
       });
       if (cal.moving) cell.classList.add("cal-target");
       grid.append(cell);
+      if (i % 7 === 6) grid.append(weekCell(wk));
     }
 
     renderCalSummary(panel, mStat);
     renderMoveBar(panel);
+    // On a narrow screen the month scrolls sideways: bring today's column into view once.
+    const sc = $(".cal-scroll", panel);
+    if (sc && sc.scrollWidth > sc.clientWidth && !cal.scrolledFor) {
+      const t = $(".cal-today", grid);
+      if (t) { sc.scrollLeft = Math.max(0, t.offsetLeft - 8); cal.scrolledFor = true; }
+    }
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
@@ -1181,7 +1200,9 @@
     const chip = el("div", "cal-chip cal-extra");
     chip.style.cursor = "pointer";
     chip.style.setProperty("--sport", sportColor(catToSport(a.category)));
-    chip.append(el("span", "cal-mark", "✓"), el("span", "cal-chip-label", a.name || humanize(a.type)));
+    // Garmin's default names are "<place> <sport>"; the sport reads better in a small box.
+    const label = a.manual ? a.name : (humanize(a.type) || a.name);
+    chip.append(el("span", "cal-mark", "✓"), el("span", "cal-chip-label", label));
     const meta = [a.distanceM ? fmtDist(a.distanceM) : null, a.durationSec ? fmtHM(a.durationSec) : null].filter(Boolean).join(" · ");
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `Unplanned: ${a.name} (${meta})`;
@@ -1245,6 +1266,11 @@
       if (!d.active) return;
       const edge = 70, h = window.innerHeight;
       if (d.y < edge) window.scrollBy(0, -12); else if (d.y > h - edge) window.scrollBy(0, 12);
+      const sc = $(".cal-scroll");
+      if (sc) {
+        const r = sc.getBoundingClientRect();
+        if (d.x < r.left + 40) sc.scrollLeft -= 10; else if (d.x > r.right - 40) sc.scrollLeft += 10;
+      }
       dragTarget(d);
     }, 16);
   }
@@ -1286,6 +1312,24 @@
     d.chip.classList.remove("cal-drag-src");
     document.body.classList.remove("cal-dragging");
     d.active = false;
+  }
+
+  function weekCell(w) {
+    const c = el("div", "cal-week");
+    c.append(el("div", "cal-week-title", "Week"));
+    const pct = w.planned ? Math.round((w.done / w.planned) * 100) : null;
+    const line = (k, v) => { const r = el("div", "cal-week-line"); r.append(el("span", "muted", k), el("strong", null, v)); return r; };
+    c.append(
+      line("Done", fmtHM(w.doneMin * 60)),
+      line("Planned", fmtHM(w.planMin * 60)),
+      line("Sessions", `${w.done}/${w.planned}`),
+    );
+    if (w.km) c.append(line("Distance", fmtDist(w.km * 1000)));
+    if (w.load) c.append(line("Load", fmtInt(w.load)));
+    if (pct != null) {
+      const m = el("div", "meter"); const f = el("span"); f.style.width = `${Math.min(100, pct)}%`; m.append(f); c.append(m);
+    }
+    return c;
   }
 
   function renderMoveBar(panel) {
@@ -1884,7 +1928,7 @@
   }
 
   // ------------------------------------------------------------------ tabs
-  const TABS = ["gym", "health", "running", "cycling", "years", "calendar"];
+  const TABS = ["gym", "health", "years", "calendar"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : TABS[0];

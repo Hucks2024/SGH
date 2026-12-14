@@ -52,8 +52,6 @@
     <nav class="tabs" role="tablist" aria-label="Dashboard sections">
       <a role="tab" href="#gym" id="tab-gym" aria-controls="panel-gym" aria-selected="true">Gym</a>
       <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health</a>
-      <a role="tab" href="#running" id="tab-running" aria-controls="panel-running" aria-selected="false" tabindex="-1">Running bests</a>
-      <a role="tab" href="#cycling" id="tab-cycling" aria-controls="panel-cycling" aria-selected="false" tabindex="-1">Cycling bests</a>
       <a role="tab" href="#years" id="tab-years" aria-controls="panel-years" aria-selected="false" tabindex="-1">5 years</a>
       <a role="tab" href="#calendar" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">Shux Calendar</a>
     </nav>
@@ -109,37 +107,6 @@
     </section>
     </div>
 
-    {% for sport, noun in [("running", "runs"), ("cycling", "rides")] %}
-    <div id="panel-{{ sport }}" class="records-panel" role="tabpanel" aria-labelledby="tab-{{ sport }}" hidden>
-      <div class="section-head">
-        <h2>{{ "Running" if sport == "running" else "Cycling" }} bests</h2>
-        <p class="muted records-sub"></p>
-      </div>
-      <div class="records-error alert alert-error" role="alert" hidden></div>
-      <div class="tiles records-totals" aria-busy="true"></div>
-      <h3 class="subhead">All-time records</h3>
-      <div class="records-grid"></div>
-      <section class="grid">
-        {% if sport == "running" %}
-        <article class="card span-2" data-rchart="best5k">
-          <header><h3>Fastest 5 km by year</h3><p class="muted">Best 5 km effort each year (lower is faster)</p></header>
-        </article>
-        {% else %}
-        <article class="card span-2" data-rchart="power">
-          <header><h3>Power curve</h3><p class="muted">Best average power for each duration, all time</p></header>
-        </article>
-        {% endif %}
-        <article class="card" data-rchart="years">
-          <header><h3>Distance per year</h3><p class="muted">Total distance of {{ noun }} each year</p></header>
-        </article>
-        <article class="card span-3 records-top">
-          <header><h3></h3><p class="muted"></p></header>
-          <div class="card-body table-wrap"></div>
-        </article>
-      </section>
-      <p class="muted small footer-note records-note"></p>
-    </div>
-    {% endfor %}
 
     <div id="panel-years" role="tabpanel" aria-labelledby="tab-years" hidden>
       <div class="section-head">
@@ -175,8 +142,10 @@
       </div>
       <div class="cal-error alert alert-error" role="alert" hidden></div>
       <div class="tiles cal-summary" aria-busy="true"></div>
-      <div class="cal-weekhead" aria-hidden="true"></div>
-      <div class="cal-grid" role="grid" aria-label="Training calendar"></div>
+      <div class="cal-scroll">
+        <div class="cal-weekhead" aria-hidden="true"></div>
+        <div class="cal-grid" role="grid" aria-label="Training calendar"></div>
+      </div>
       <p class="muted small footer-note cal-note"></p>
     </div>
 
