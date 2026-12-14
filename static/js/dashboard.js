@@ -2075,14 +2075,15 @@
       if (d.hiddenPlaces) notes[0] += `, and ${d.hiddenPlaces} places you often ride from,`;
       notes[0] += " are hidden for privacy.";
       if (d.pending) notes.push(`${fmtInt(d.pending)} older rides are still being loaded and will appear after the next update.`);
-      notes.push("Map © OpenStreetMap contributors, © CARTO.");
+      notes.push("Map © OpenStreetMap contributors.");
       $(".heat-note", panel).textContent = notes.join(" ");
 
       if (!heat.map) {
         heat.map = L.map("heat-map", { zoomControl: true, worldCopyJump: true, preferCanvas: true, attributionControl: true });
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          subdomains: "abcd", maxZoom: 18, detectRetina: true,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        // OpenStreetMap tiles need no key; CSS turns them into a dark map (see .heat-map in style.css).
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(heat.map);
         $("#heat-fit").addEventListener("click", fitAll);
         $("#heat-world").addEventListener("click", () => heat.map.setView([25, 0], 2));
