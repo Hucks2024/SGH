@@ -1130,18 +1130,12 @@
       });
       extras.forEach((a) => { if (inMonth) mStat.extras++; cell.append(extraChip(a)); });
 
+      cell.dataset.iso = iso;
       cell.addEventListener("click", () => {
+        if (cal.suppressClick) { cal.suppressClick = false; return; }
         if (cal.moving) { moveSession(cal.moving, iso); return; }
         return CAL_READONLY ? openDay(iso) : openSession({ date: iso });
       });
-      if (CAL_READONLY) {
-        cell.addEventListener("dragover", (e) => { if (cal.dragging) { e.preventDefault(); cell.classList.add("cal-drop"); } });
-        cell.addEventListener("dragleave", () => cell.classList.remove("cal-drop"));
-        cell.addEventListener("drop", (e) => {
-          e.preventDefault(); cell.classList.remove("cal-drop");
-          if (cal.dragging) { const s = cal.dragging; cal.dragging = null; moveSession(s, iso); }
-        });
-      }
       if (cal.moving) cell.classList.add("cal-target");
       grid.append(cell);
     }
@@ -1151,7 +1145,7 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "Reshuffle your week: drag a session to another day, or tap a day, then Move. Moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
+      ? "Reshuffle your week: drag a session to another day (on a phone, press and hold it first), or tap a day, then Move. Moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
       : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
@@ -1175,12 +1169,10 @@
     if (cal.moving && cal.moving === session) chip.classList.add("cal-moving");
     if (!CAL_READONLY) chip.addEventListener("click", (e) => { e.stopPropagation(); openSession(session); });
     else if (status !== "done") {
-      chip.draggable = true;
-      chip.addEventListener("dragstart", (e) => {
-        cal.dragging = session;
-        try { e.dataTransfer.setData("text/plain", moveKey(session)); e.dataTransfer.effectAllowed = "move"; } catch (err) { /* old browsers */ }
-      });
-      chip.addEventListener("dragend", () => { cal.dragging = null; });
+      chip.classList.add("cal-draggable");
+      chip.addEventListener("mousedown", (e) => { if (e.button === 0) dragArm(e, session, chip, "mouse"); });
+      chip.addEventListener("touchstart", (e) => { if (e.touches.length === 1) dragArm(e.touches[0], session, chip, "touch"); }, { passive: true });
+      chip.addEventListener("contextmenu", (e) => e.preventDefault());
     }
     return chip;
   }
@@ -1194,6 +1186,106 @@
     if (meta) chip.append(el("span", "cal-chip-meta", meta));
     chip.title = `Unplanned: ${a.name} (${meta})`;
     return chip;
+  }
+
+  // ---- TrainingPeaks-style drag: mouse drags straight away; touch needs a short
+  // press-and-hold so a normal swipe still scrolls the page ----
+  const drag = { armed: null };
+  function dragArm(pt, session, chip, kind) {
+    dragCancel();
+    const d = { session, chip, kind, x0: pt.clientX, y0: pt.clientY, x: pt.clientX, y: pt.clientY, active: false, ghost: null, over: null, timer: null };
+    drag.armed = d;
+    if (kind === "touch") d.timer = setTimeout(() => dragStart(d), 280);
+    const onMove = (e) => {
+      const p = kind === "touch" ? e.touches[0] : e;
+      if (!p) return;
+      d.x = p.clientX; d.y = p.clientY;
+      if (!d.active) {
+        const moved = Math.hypot(d.x - d.x0, d.y - d.y0);
+        if (kind === "touch" && moved > 10) return dragCancel();      // it's a scroll, let it go
+        if (kind === "mouse" && moved > 5) dragStart(d);
+        if (!d.active) return;
+      }
+      e.preventDefault();
+      dragMove(d);
+    };
+    const onEnd = () => dragEnd(d);
+    d.off = () => {
+      clearTimeout(d.timer);
+      if (kind === "touch") {
+        document.removeEventListener("touchmove", onMove, { passive: false });
+        document.removeEventListener("touchend", onEnd); document.removeEventListener("touchcancel", dragCancel);
+      } else {
+        document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onEnd);
+      }
+    };
+    if (kind === "touch") {
+      document.addEventListener("touchmove", onMove, { passive: false });
+      document.addEventListener("touchend", onEnd); document.addEventListener("touchcancel", dragCancel);
+    } else {
+      document.addEventListener("mousemove", onMove); document.addEventListener("mouseup", onEnd);
+    }
+  }
+  function dragStart(d) {
+    if (drag.armed !== d || d.active) return;
+    d.active = true;
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* ignore */ }
+    const r = d.chip.getBoundingClientRect();
+    const g = el("div", "cal-ghost");
+    g.style.setProperty("--sport", sportColor(d.session.sport));
+    g.append(el("span", "cal-ghost-title", d.session.title || SPORTS[d.session.sport].label));
+    if (d.session.min) g.append(el("span", "cal-ghost-meta", `${d.session.min} min`));
+    document.body.append(g);
+    d.ghost = g;
+    d.dx = Math.min(r.width / 2, 40); d.dy = r.height / 2 + (d.kind === "touch" ? 44 : 0);  // keep it visible above the finger
+    d.chip.classList.add("cal-drag-src");
+    document.body.classList.add("cal-dragging");
+    dragMove(d);
+    d.scroller = setInterval(() => {                     // auto-scroll near the top/bottom edge
+      if (!d.active) return;
+      const edge = 70, h = window.innerHeight;
+      if (d.y < edge) window.scrollBy(0, -12); else if (d.y > h - edge) window.scrollBy(0, 12);
+      dragTarget(d);
+    }, 16);
+  }
+  function dragTarget(d) {
+    const hit = document.elementFromPoint(d.x, d.y);
+    const cell = hit && hit.closest ? hit.closest(".cal-cell") : null;
+    if (cell !== d.over) {
+      if (d.over) d.over.classList.remove("cal-drop");
+      d.over = cell;
+      if (cell) cell.classList.add("cal-drop");
+    }
+  }
+  function dragMove(d) {
+    if (d.ghost) {
+      const gw = d.ghost.offsetWidth || 160;
+      const gx = Math.max(6, Math.min(window.innerWidth - gw - 6, d.x - d.dx));
+      d.ghost.style.transform = `translate(${gx}px, ${Math.max(6, d.y - d.dy)}px) rotate(-3deg)`;
+    }
+    dragTarget(d);
+  }
+  function dragEnd(d) {
+    const target = d.active && d.over ? d.over.dataset.iso : null;
+    const wasActive = d.active;
+    dragCancel();
+    if (wasActive) {
+      cal.suppressClick = true;                           // swallow the click that follows the drop
+      setTimeout(() => { cal.suppressClick = false; }, 400);
+      if (target && target !== d.session.date) moveSession(d.session, target);
+    }
+  }
+  function dragCancel() {
+    const d = drag.armed;
+    if (!d) return;
+    drag.armed = null;
+    if (d.off) d.off();
+    clearInterval(d.scroller);
+    if (d.ghost) d.ghost.remove();
+    if (d.over) d.over.classList.remove("cal-drop");
+    d.chip.classList.remove("cal-drag-src");
+    document.body.classList.remove("cal-dragging");
+    d.active = false;
   }
 
   function renderMoveBar(panel) {

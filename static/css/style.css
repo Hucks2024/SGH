@@ -513,8 +513,12 @@ h1, h2, .focus-title, .subhead, .cal-nav h2, .brand, .tile-value, .record-value 
 
 /* ---- reshuffle (move sessions) ---- */
 .cal-movebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
-.cal-chip[draggable="true"] { cursor: grab; }
-.cal-chip[draggable="true"]:active { cursor: grabbing; }
+.cal-draggable { cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body.cal-dragging, body.cal-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.cal-drag-src { opacity: .35; }
+.cal-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; display: grid; gap: 2px; min-width: 120px; max-width: 220px; padding: 8px 12px; border-radius: 12px; border-left: 4px solid var(--sport); background: color-mix(in srgb, var(--sport) 22%, var(--surface-2)); color: var(--text-primary); font-size: 13px; font-weight: 700; box-shadow: var(--glow), 0 14px 30px rgba(0,0,0,.4); will-change: transform; }
+.cal-ghost-meta { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+.cal-drop { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent), var(--glow) !important; background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)) !important; }
 .cal-moved { outline: 1px dashed color-mix(in srgb, var(--sport) 70%, transparent); outline-offset: -1px; }
 .cal-moving { box-shadow: 0 0 0 2px var(--accent), var(--glow); }
 .cal-target { cursor: copy; }
