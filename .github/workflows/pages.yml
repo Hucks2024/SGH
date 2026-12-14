@@ -36,7 +36,14 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install dependencies
         run: pip install -r requirements.txt
+      # Ride GPS tracks for the heat map, kept between builds so only new rides are fetched.
+      - uses: actions/cache@v4
+        with:
+          path: .heat-cache
+          key: heat-v1-${{ github.run_id }}
+          restore-keys: heat-v1-
       - name: Build site from Garmin Connect
+        timeout-minutes: 50
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
           SHOW_DATE: ${{ inputs.date }}

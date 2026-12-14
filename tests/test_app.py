@@ -362,3 +362,39 @@ def test_manual_activities_merge_into_calendar(tmp_path):
     from calendar_data import manual_activities
     from pathlib import Path
     assert len(manual_activities(Path(__file__).resolve().parent.parent / "manual_activities.json")) == 11
+
+
+# ---------------------------------------------------------------- heat map
+def test_heatmap_polyline_roundtrip_and_privacy(tmp_path):
+    import heatmap as H
+    pts = [(51.5 + i * 0.001, -0.2 + i * 0.0005) for i in range(60)]   # ~7 km straight-ish line
+    assert all(abs(a - c) < 1e-5 and abs(b - d) < 1e-5 for (a, b), (c, d) in zip(H.decode(H.encode(pts)), pts))
+    # ends always trimmed ~300 m
+    pieces = H.privatise(pts, [])
+    assert pieces and H._dist(pieces[0][0], pts[0]) >= H.TRIM_ENDS_M - 150
+    # a frequent start becomes a hidden zone and nothing near it is published
+    rides = [{"startLatitude": 51.5, "startLongitude": -0.2, "endLatitude": 51.5, "endLongitude": -0.2}] * 6
+    zones = H.find_zones(rides)
+    assert len(zones) == 1
+    for piece in H.privatise(pts, zones):
+        assert all(H._dist(p, zones[0]) >= H.ZONE_RADIUS_M for p in piece)
+
+
+def test_heatmap_build_uses_cache_and_budget(tmp_path):
+    import heatmap as H
+    import json
+
+    class Client:
+        calls = 0
+        def get(self, path, params=None):
+            Client.calls += 1
+            return {"geoPolylineDTO": {"polyline": [{"lat": 51.4 + i * 0.002, "lon": -0.3 + i * 0.001 + (0.002 if i % 2 else 0)} for i in range(80)]}}
+
+    rides = [{"activityId": i, "startTimeLocal": f"2026-01-{i + 1:02d}", "activityType": {"typeKey": "cycling"},
+              "startLatitude": 51.4, "startLongitude": -0.3, "distance": 20000} for i in range(5)]
+    rides.append({"activityId": 99, "activityType": {"typeKey": "indoor_cycling"}, "startLatitude": None})
+    out = H.build_heatmap(Client(), rides, tmp_path, budget_s=100)
+    assert out["rides"] == 5 and out["pending"] == 0 and out["segments"] and Client.calls == 5
+    H.build_heatmap(Client(), rides, tmp_path, budget_s=100)
+    assert Client.calls == 5                       # second build fetches nothing new
+    assert "zones" not in json.dumps(out)          # hidden places are never published

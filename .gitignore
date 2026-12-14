@@ -5,3 +5,4 @@ instance/
 *.pyc
 .pytest_cache/
 docs-preview/
+.heat-cache/

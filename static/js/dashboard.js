@@ -1928,7 +1928,7 @@
   }
 
   // ------------------------------------------------------------------ tabs
-  const TABS = ["calendar", "gym", "health"];
+  const TABS = ["calendar", "gym", "health", "heatmap"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : TABS[0];
@@ -1948,7 +1948,166 @@
     else if (tab === "years") showYears();
     else if (tab === "calendar") showCalendar();
     else if (tab === "gym") showGym();
+    else if (tab === "heatmap") showHeatmap();
     else showRecords(tab);
+  }
+
+  // ------------------------------------------------------------------ Heat map
+  // Every outdoor ride as a glowing line on a dark map. Leaflet loads only when the tab opens.
+  const HEAT_SRC = document.body.dataset.heatmapSrc || "heatmap.json";
+  const heat = { map: null, layer: null, data: null, tracks: null, loading: null, bounds: null };
+
+  function loadAsset(tag, attrs) {
+    return new Promise((resolve, reject) => {
+      const n = document.createElement(tag);
+      Object.assign(n, attrs);
+      n.onload = resolve; n.onerror = () => reject(new Error(`Couldn't load ${attrs.src || attrs.href}`));
+      document.head.append(n);
+    });
+  }
+  async function ensureLeaflet() {
+    if (window.L) return;
+    await Promise.all([
+      loadAsset("link", { rel: "stylesheet", href: "static/vendor/leaflet/leaflet.css" }),
+      loadAsset("script", { src: "static/vendor/leaflet/leaflet.js" }),
+    ]);
+  }
+  function decodePolyline(str) {
+    const out = []; let i = 0, lat = 0, lng = 0;
+    while (i < str.length) {
+      for (let k = 0; k < 2; k++) {
+        let shift = 0, result = 0, b;
+        do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+        const d = result & 1 ? ~(result >> 1) : result >> 1;
+        if (k === 0) lat += d; else lng += d;
+      }
+      out.push(lat / 1e5, lng / 1e5);
+    }
+    return out;
+  }
+  // Web-Mercator world coordinates at zoom 0 (0..256), precomputed once per point.
+  function toWorld(latlngs) {
+    const n = latlngs.length / 2, xy = new Float32Array(n * 2);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const lat = Math.max(-85, Math.min(85, latlngs[2 * i])), lng = latlngs[2 * i + 1];
+      const x = (lng + 180) / 360 * 256;
+      const s = Math.sin(lat * Math.PI / 180);
+      const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256;
+      xy[2 * i] = x; xy[2 * i + 1] = y;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    return { xy, minX, minY, maxX, maxY };
+  }
+
+  function makeHeatLayer(tracks) {
+    return L.Layer.extend({
+      onAdd(map) {
+        this._map = map;
+        this._c = L.DomUtil.create("canvas", "heat-canvas leaflet-zoom-hide");
+        map.getPanes().overlayPane.appendChild(this._c);
+        map.on("moveend zoomend resize viewreset", this._draw, this);
+        this._draw();
+      },
+      onRemove(map) {
+        map.off("moveend zoomend resize viewreset", this._draw, this);
+        this._c.remove();
+      },
+      _draw() {
+        const map = this._map, c = this._c, size = map.getSize();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = size.x * dpr; c.height = size.y * dpr;
+        c.style.width = `${size.x}px`; c.style.height = `${size.y}px`;
+        L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+        const ctx = c.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size.x, size.y);
+        const z = map.getZoom(), scale = Math.pow(2, z);
+        const tl = map.project(map.containerPointToLatLng([0, 0]), z);
+        const ox = tl.x, oy = tl.y;
+        const vx0 = ox / scale, vy0 = oy / scale, vx1 = (ox + size.x) / scale, vy1 = (oy + size.y) / scale;
+        const core = z < 6 ? 1.6 : z < 9 ? 1.3 : z < 12 ? 1.6 : z < 14 ? 2.2 : 3;
+        const alpha = z < 6 ? 0.6 : z < 9 ? 0.32 : z < 12 ? 0.22 : 0.28;
+        const glow = z < 6 ? 14 : core * 4, glowA = z < 6 ? 0.06 : alpha * 0.12;
+        ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.globalCompositeOperation = "lighter";
+        const visible = tracks.filter((t) => t.maxX >= vx0 && t.minX <= vx1 && t.maxY >= vy0 && t.minY <= vy1);
+        const pass = (width, style) => {
+          ctx.lineWidth = width; ctx.strokeStyle = style;
+          for (const t of visible) {
+            const xy = t.xy; let px = -1e9, py = -1e9;
+            ctx.beginPath();
+            for (let i = 0; i < xy.length; i += 2) {
+              const x = xy[i] * scale - ox, y = xy[i + 1] * scale - oy;
+              if (i === 0) ctx.moveTo(x, y);
+              else if (Math.abs(x - px) + Math.abs(y - py) < 1.2) continue;   // skip sub-pixel steps
+              else ctx.lineTo(x, y);
+              px = x; py = y;
+            }
+            ctx.stroke();
+          }
+        };
+        pass(glow, `rgba(255, 40, 140, ${glowA})`);              // soft glow (big hotspots when zoomed out)
+        pass(core, `rgba(255, 70, 160, ${alpha})`);              // the line itself
+      },
+    });
+  }
+
+  function fitAll() {
+    if (heat.map && heat.bounds) heat.map.fitBounds(heat.bounds, { padding: [20, 20], maxZoom: 13 });
+  }
+
+  async function showHeatmap(refresh = false) {
+    const panel = $("#panel-heatmap");
+    const errBox = $(".heat-error", panel);
+    errBox.hidden = true;
+    try {
+      if (!heat.data || refresh) {
+        const [res] = await Promise.all([fetch(`${HEAT_SRC}?t=${Date.now()}`, { headers: { Accept: "application/json" } }), ensureLeaflet()]);
+        if (!res.ok) throw new Error(res.status === 404 ? "No heat map has been built yet." : `Request failed (${res.status})`);
+        heat.data = await res.json();
+        heat.tracks = (heat.data.segments || []).map((s) => toWorld(decodePolyline(s)));
+      }
+      const d = heat.data;
+      const years = d.years && d.years.length ? ` · ${d.years[0]}–${d.years[d.years.length - 1]}` : "";
+      $(".heat-sub", panel).textContent = `${fmtInt(d.rides || 0)} rides · ${fmtInt(d.km || 0)} km${years}`;
+      const notes = ["The start and finish of every ride"];
+      if (d.hiddenPlaces) notes[0] += `, and ${d.hiddenPlaces} places you often ride from,`;
+      notes[0] += " are hidden for privacy.";
+      if (d.pending) notes.push(`${fmtInt(d.pending)} older rides are still being loaded and will appear after the next update.`);
+      notes.push("Map © OpenStreetMap contributors, © CARTO.");
+      $(".heat-note", panel).textContent = notes.join(" ");
+
+      if (!heat.map) {
+        heat.map = L.map("heat-map", { zoomControl: true, worldCopyJump: true, preferCanvas: true, attributionControl: true });
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          subdomains: "abcd", maxZoom: 18, detectRetina: true,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        }).addTo(heat.map);
+        $("#heat-fit").addEventListener("click", fitAll);
+        $("#heat-world").addEventListener("click", () => heat.map.setView([25, 0], 2));
+      }
+      // one quick-jump button per area you ride in (named after Garmin's location names)
+      const bar = $(".heat-toolbar", panel);
+      bar.querySelectorAll(".heat-region").forEach((n) => n.remove());
+      (d.regions || []).forEach((r) => {
+        const btn = el("button", "btn btn-ghost heat-region", r.name);
+        btn.type = "button"; btn.title = `${fmtInt(r.rides)} rides`;
+        btn.addEventListener("click", () => heat.map.fitBounds(r.bounds, { padding: [20, 20], maxZoom: 14 }));
+        bar.append(btn);
+      });
+      if (heat.layer) heat.map.removeLayer(heat.layer);
+      heat.layer = new (makeHeatLayer(heat.tracks))();
+      heat.layer.addTo(heat.map);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      heat.tracks.forEach((t) => { minX = Math.min(minX, t.minX); minY = Math.min(minY, t.minY); maxX = Math.max(maxX, t.maxX); maxY = Math.max(maxY, t.maxY); });
+      const unproj = (x, y) => L.CRS.EPSG3857.pointToLatLng(L.point(x, y), 0);
+      heat.bounds = heat.tracks.length ? L.latLngBounds(unproj(minX, maxY), unproj(maxX, minY)) : null;
+      setTimeout(() => { heat.map.invalidateSize(); if (!heat.fitted) { heat.bounds ? fitAll() : heat.map.setView([25, 0], 2); heat.fitted = true; } }, 50);
+    } catch (err) {
+      errBox.replaceChildren(el("span", "status-icon", "!"), el("span", null, `Couldn't load the heat map: ${err.message}`));
+      errBox.hidden = false;
+    }
   }
 
   // ------------------------------------------------------------------ controls
@@ -1978,6 +2137,7 @@
       else if (currentTab() === "years") showYears(true);
       else if (currentTab() === "calendar") showCalendar(true);
       else if (currentTab() === "gym") showGym(true);
+      else if (currentTab() === "heatmap") showHeatmap(true);
       else showRecords(currentTab(), true);
     });
     window.addEventListener("hashchange", () => showTab());

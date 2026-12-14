@@ -14,7 +14,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}" data-gym-log-src="gym_log.json"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}" data-gym-log-src="gym_log.json" data-heatmap-src="heatmap.json"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -53,6 +53,7 @@
       <a role="tab" href="#calendar" id="tab-calendar" aria-controls="panel-calendar" aria-selected="true">Shux Calendar</a>
       <a role="tab" href="#gym" id="tab-gym" aria-controls="panel-gym" aria-selected="false" tabindex="-1">Gym</a>
       <a role="tab" href="#health" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health</a>
+      <a role="tab" href="#heatmap" id="tab-heatmap" aria-controls="panel-heatmap" aria-selected="false" tabindex="-1">Heat map</a>
     </nav>
 
     <div id="panel-health" role="tabpanel" aria-labelledby="tab-health" hidden>
@@ -106,6 +107,20 @@
     </section>
     </div>
 
+
+    <div id="panel-heatmap" role="tabpanel" aria-labelledby="tab-heatmap" hidden>
+      <div class="section-head">
+        <h2>Ride heat map</h2>
+        <p class="muted heat-sub"></p>
+      </div>
+      <div class="heat-toolbar">
+        <button type="button" class="btn btn-ghost" id="heat-fit">All rides</button>
+        <button type="button" class="btn btn-ghost" id="heat-world">World</button>
+      </div>
+      <div class="heat-wrap"><div id="heat-map" class="heat-map" aria-label="Map of every ride"></div></div>
+      <div class="heat-error alert alert-error" role="alert" hidden></div>
+      <p class="muted small footer-note heat-note"></p>
+    </div>
 
     <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
       <div class="cal-toolbar">

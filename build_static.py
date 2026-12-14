@@ -31,6 +31,7 @@ from demo_client import DemoClient  # noqa: E402
 from garmin_client import GarminError, PersonalApiClient  # noqa: E402
 from garmin_service import MAX_TREND_DAYS, build_dashboard  # noqa: E402
 from calendar_data import build_calendar, merge_manual  # noqa: E402
+from heatmap import build_heatmap, demo_heatmap  # noqa: E402
 from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
 
@@ -158,6 +159,16 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         history = {"months": [], "metrics": [], "errors": {"all": str(exc)}}
     history["demo"] = demo
+    # Ride heat map: GPS tracks are cached between builds; only new rides are fetched.
+    if demo:
+        heat = demo_heatmap()
+    else:
+        try:
+            heat = build_heatmap(client, activities.get("cycling") or [], HERE / ".heat-cache",
+                                 budget_s=float(os.environ.get("HEATMAP_BUDGET_S", "1500")))
+        except Exception as exc:  # noqa: BLE001
+            print(f"Heat map failed: {exc}", file=sys.stderr)
+            heat = {"segments": [], "rides": 0, "km": 0, "pending": 0, "years": [], "error": str(exc)}
     try:
         calendar = build_calendar(client, end)
     except Exception as exc:  # noqa: BLE001
@@ -184,6 +195,7 @@ def main() -> int:
     (out / "data.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     (out / "records.json").write_text(json.dumps(records, separators=(",", ":")), encoding="utf-8")
     (out / "history.json").write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
+    (out / "heatmap.json").write_text(json.dumps(heat, separators=(",", ":")), encoding="utf-8")
     (out / "calendar.json").write_text(json.dumps(calendar, separators=(",", ":")), encoding="utf-8")
     (out / "plan.json").write_text(_plan_json(demo, calendar["activities"], end), encoding="utf-8")
     gym_src_file = HERE / "gym.json"
@@ -198,6 +210,8 @@ def main() -> int:
           f"errors: {payload['errors'] or 'none'}; records errors: {records['errors'] or 'none'}; "
           f"5-year view: {len(history['metrics'])} measures; "
           f"calendar: {len(calendar['activities'])} activities, errors: {history['errors'] or calendar['errors'] or 'none'})")
+    print(f"Heat map: {heat.get('rides', 0)} rides, {len(heat.get('segments', []))} segments, "
+          f"{heat.get('fetched', 0)} fetched this build, {heat.get('pending', 0)} still to fetch.")
     return 0
 
 

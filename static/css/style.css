@@ -554,3 +554,15 @@ body.cal-dragging, body.cal-dragging * { cursor: grabbing !important; -webkit-us
   .cal-mark { font-size: 12px; }
   .cal-chip-label { font-size: 12px; }
 }
+
+/* ---------------------------------------------------------------- Heat map */
+.heat-toolbar { display: flex; gap: 8px; margin: 0 0 10px; }
+.heat-wrap { border-radius: 22px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--glow), var(--shadow); }
+.heat-map { height: min(72vh, 760px); min-height: 380px; background: #0b0710; }
+.heat-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.heat-map .leaflet-control-attribution { background: rgba(10, 4, 10, 0.7); color: #c9a3b8; font-family: inherit; }
+.heat-map .leaflet-control-attribution a { color: #ff7ab8; }
+.heat-map .leaflet-bar a { background: rgba(30, 10, 25, 0.85); color: #ffd6ea; border-color: rgba(255, 105, 180, 0.25); }
+.heat-map .leaflet-bar a:hover { background: rgba(60, 15, 45, 0.95); }
+.heat-map.leaflet-container { background: #0b0710; font-family: inherit; }
+.heat-toolbar { flex-wrap: wrap; }
