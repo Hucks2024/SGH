@@ -1928,7 +1928,7 @@
   }
 
   // ------------------------------------------------------------------ tabs
-  const TABS = ["gym", "health", "years", "calendar"];
+  const TABS = ["calendar", "gym", "health", "years"];
   const currentTab = () => {
     const t = location.hash.replace("#", "");
     return TABS.includes(t) ? t : TABS[0];
