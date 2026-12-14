@@ -9,13 +9,6 @@
   ],
   "weekly": [
     {
-      "dow": 0,
-      "sport": "walking",
-      "title": "Recovery walk",
-      "min": 60,
-      "notes": "In Leamington without the bike. Brisk walk, active recovery. Your easy anchor for the week."
-    },
-    {
       "dow": 1,
       "sport": "cycling",
       "title": "Easy commute ride",
