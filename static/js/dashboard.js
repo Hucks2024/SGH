@@ -1909,7 +1909,7 @@
   }
 
   function gymJsonDialog(mode) {
-    const text = mode === "export" ? JSON.stringify(gym.log, null, 2) : "";
+    const text = mode === "export" ? JSON.stringify(gym.log) : "";  // one line, so it pastes in full
     const out = window.prompt(mode === "export"
       ? "Copy your gym log (save it somewhere safe):"
       : "Paste a gym log JSON to load it (replaces your current log):", text);
