@@ -989,6 +989,18 @@
 
   // ---- reshuffling: on the published site, moved sessions are kept per device as
   // {"<original date>|<title>": "<new date>"} and applied on top of plan.json ----
+  // Sessions ticked off by hand (e.g. a gym session you didn't record anywhere): "<date>|<title>".
+  const TICKS_KEY = "shux-ticks-v1";
+  const tickKey = (s) => `${s.date}|${s.title}`;
+  function readTicks() {
+    try { const r = JSON.parse(localStorage.getItem(TICKS_KEY) || "[]"); return new Set(Array.isArray(r) ? r : []); } catch (e) { return new Set(); }
+  }
+  function setTick(session, on) {
+    const t = readTicks();
+    if (on) t.add(tickKey(session)); else t.delete(tickKey(session));
+    try { localStorage.setItem(TICKS_KEY, JSON.stringify([...t])); } catch (e) { /* private mode */ }
+    renderCalendar();
+  }
   const MOVES_KEY = "shux-moves-v1";
   const moveKey = (s) => `${s.origDate || s.date}|${s.title}`;
   function readMoves() {
@@ -1063,6 +1075,7 @@
     const planned = cal.plan.filter((s) => s.date === iso);
     const acts = (cal.activities || []).filter((a) => a.date === iso).slice();
     const gymLog = allGymLog();
+    const ticks = readTicks();
     const used = new Set();
     const items = planned.map((s) => {
       const i = acts.findIndex((a, idx) => !used.has(idx) && a.category === SPORTS[s.sport].cat);
@@ -1075,6 +1088,7 @@
           activity = { loggedInGym: true, durationSec: (s.min || 0) * 60 };
         }
       }
+      if (!activity && ticks.has(tickKey(s))) activity = { ticked: true, durationSec: (s.min || 0) * 60 };
       return { session: s, activity };
     });
     const extras = acts.filter((_, i) => !used.has(i));
@@ -1164,7 +1178,7 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "Reshuffle your week: drag a session to another day (on a phone, press and hold it first), or tap a day, then Move. Moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
+      ? "Tap a day to tick a session off (✓ Done) or move it; or drag a session to another day (on a phone, press and hold it first). Ticks and moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
       : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
@@ -1427,14 +1441,31 @@
     return row;
   }
 
+  function tickedRow(session, activity) {
+    const row = el("div", "cal-day-item");
+    row.style.setProperty("--sport", sportColor(session.sport));
+    const head = el("div", "cal-day-item-head");
+    head.append(el("span", "cal-mark", "✓"), el("span", "cal-day-title", session.title || SPORTS[session.sport].label));
+    row.append(head);
+    row.append(el("div", "cal-day-meta", activity.ticked ? "Ticked off by you" : "Logged in the Gym tab"));
+    if (activity.ticked) {
+      const box = el("div", "cal-move-ctl");
+      const undo = el("button", "btn btn-ghost", "Undo tick"); undo.type = "button";
+      undo.addEventListener("click", () => { const dlg = $("#cal-day"); if (dlg) dlg.close(); setTick(session, false); });
+      box.append(undo); row.append(box);
+    }
+    return row;
+  }
+
   function moveControls(session) {
     const box = el("div", "cal-move-ctl");
     const shift = (n) => { const d = new Date(`${session.date}T12:00:00`); d.setDate(d.getDate() + n); return isoOf(d); };
     const mk = (label, fn, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.addEventListener("click", fn); return b; };
     const close = () => { const dlg = $("#cal-day"); if (dlg) dlg.close(); };
+    if (session.date <= todayISO()) box.append(mk("✓ Done", () => { close(); setTick(session, true); }, "btn btn-primary cal-tick-btn"));
     box.append(
       mk("← Day", () => { close(); moveSession(session, shift(-1)); }),
-      mk("Move…", () => { close(); cal.moving = session; renderCalendar(); }, "btn btn-primary"),
+      mk("Move…", () => { close(); cal.moving = session; renderCalendar(); }, session.date <= todayISO() ? "btn btn-ghost" : "btn btn-primary"),
       mk("Day →", () => { close(); moveSession(session, shift(1)); }),
     );
     if (session.origDate) {
@@ -1450,7 +1481,9 @@
     const body = $(".cal-day-body", dlg);
     const { items, extras } = dayView(iso);
     const rows = [];
-    items.forEach(({ session, activity }) => rows.push(activity ? activityRow(activity, session.title || SPORTS[session.sport].label) : plannedRow(session)));
+    items.forEach(({ session, activity }) => rows.push(
+      activity && (activity.ticked || activity.loggedInGym) ? tickedRow(session, activity)
+        : activity ? activityRow(activity, session.title || SPORTS[session.sport].label) : plannedRow(session)));
     extras.forEach((a) => rows.push(activityRow(a, null)));
     if (!rows.length) {
       const known = iso <= (cal.endDate || todayISO());
