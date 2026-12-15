@@ -14,7 +14,7 @@
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}" data-gym-log-src="gym_log.json" data-heatmap-src="heatmap.json"{% endif %}>
+<body{% if static_src %} data-static-src="{{ static_src }}" data-records-src="{{ records_src }}" data-history-src="{{ history_src }}" data-calendar-src="{{ calendar_src }}" data-plan-src="{{ plan_src }}" data-gym-src="{{ gym_src }}" data-gym-log-src="gym_log.json" data-heatmap-src="heatmap.json" data-sync-repo="{{ sync_repo }}"{% endif %}>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -32,6 +32,7 @@
       <input type="date" id="end-date" class="health-only">
       {% endif %}
       <button type="button" class="btn btn-ghost" id="refresh" title="{{ 'Reload the latest published data' if static_src else 'Fetch fresh data from Garmin' }}">Refresh</button>
+      <button type="button" class="btn btn-ghost" id="sync-btn" hidden>Sync</button>
       <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
       {% if not static_src %}
       <form method="post" action="{{ url_for('logout') }}">

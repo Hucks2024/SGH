@@ -186,7 +186,7 @@ def main() -> int:
     with app.test_request_context("/"):
         html = app.jinja_env.get_template("dashboard.html").render(
             demo=demo, max_days=MAX_TREND_DAYS, static_src="data.json", records_src="records.json", history_src="history.json",
-            calendar_src="calendar.json", plan_src="plan.json", gym_src="gym.json", csrf_token=lambda: "",
+            calendar_src="calendar.json", plan_src="plan.json", gym_src="gym.json", sync_repo=("" if demo else os.environ.get("GITHUB_REPOSITORY", "")), csrf_token=lambda: "",
             url_for=lambda endpoint, filename=None, **_: f"static/{filename}",
         )
     if args.noindex:

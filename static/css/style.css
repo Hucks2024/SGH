@@ -568,3 +568,14 @@ body.cal-dragging, body.cal-dragging * { cursor: grabbing !important; -webkit-us
 .heat-toolbar { flex-wrap: wrap; }
 /* OpenStreetMap tiles, inverted into a dark plum basemap so the pink lines glow */
 .heat-map .leaflet-tile-pane { filter: invert(1) hue-rotate(200deg) brightness(0.62) contrast(1.15) saturate(0.35); }
+
+/* ---- sync button + dialog ---- */
+#sync-btn { position: relative; padding-left: 26px; }
+#sync-btn::before { content: ""; position: absolute; left: 11px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--text-secondary); }
+#sync-btn[data-state="ok"]::before { background: var(--good-text); box-shadow: 0 0 8px var(--good-text); }
+#sync-btn[data-state="readonly"]::before { background: var(--warning); }
+#sync-btn[data-state="error"]::before { background: var(--bad-text); }
+.sync-dialog { max-width: 480px; }
+.sync-help ol { padding-left: 18px; margin: 6px 0 12px; }
+.sync-help li { margin: 4px 0; }
+.sync-state { font-weight: 600; }

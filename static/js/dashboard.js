@@ -989,25 +989,174 @@
 
   // ---- reshuffling: on the published site, moved sessions are kept per device as
   // {"<original date>|<title>": "<new date>"} and applied on top of plan.json ----
+  // ---- cross-device sync ----
+  // Ticks, moved sessions and gym logs live in one map per kind, {key: {..., t: ms}}, kept in
+  // localStorage and mirrored to sync/sync.json in the site's GitHub repo. Every device reads it;
+  // a device with a GitHub token (Contents read/write on this repo only) also writes it.
+  // Merging is per key, newest change wins, so devices never overwrite each other's work.
+  const SYNC_REPO = document.body.dataset.syncRepo || "";
+  const SYNC_PATH = "sync/sync.json";
+  const SYNC_KEY = "shux-sync-v1", TOKEN_KEY = "shux-gh-token";
+  const sync = { data: { ticks: {}, moves: {}, gym: {} }, sha: null, last: 0, status: "", busy: null, timer: null, dirty: false };
+  (function loadSyncLocal() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+      if (raw && typeof raw === "object") { ["ticks", "moves", "gym"].forEach((k) => { sync.data[k] = raw[k] || {}; }); sync.dirty = !!raw.dirty; return; }
+    } catch (e) { /* fall through to migration */ }
+    // one-off migration from the per-device stores
+    const now = Date.now();
+    try { (JSON.parse(localStorage.getItem("shux-ticks-v1") || "[]") || []).forEach((k) => { sync.data.ticks[k] = { on: true, t: now }; }); } catch (e) { /* none */ }
+    try { Object.entries(JSON.parse(localStorage.getItem("shux-moves-v1") || "{}") || {}).forEach(([k, to]) => { sync.data.moves[k] = { to, t: now }; }); } catch (e) { /* none */ }
+    try { ((JSON.parse(localStorage.getItem("shux-gym-v1") || "null") || {}).sessions || []).forEach((x) => { sync.data.gym[`${x.date}|${x.session}`] = { s: x, t: now }; }); } catch (e) { /* none */ }
+    sync.dirty = Object.keys(sync.data.ticks).length + Object.keys(sync.data.moves).length + Object.keys(sync.data.gym).length > 0;
+    saveSyncLocal();
+  })();
+  function saveSyncLocal() {
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify({ ...sync.data, dirty: sync.dirty })); } catch (e) { /* private mode */ }
+  }
+  function syncSet(kind, key, value, save = true) {
+    sync.data[kind][key] = { ...value, t: Date.now() };
+    sync.dirty = true;
+    if (save) syncSaved();
+  }
+  function syncSaved() { saveSyncLocal(); scheduleSync(); }
+  function scheduleSync() { clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 1200); }
+  const ghToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } };
+  function mergeSync(a, b) {
+    const out = {};
+    ["ticks", "moves", "gym"].forEach((kind) => {
+      const m = { ...(a[kind] || {}) };
+      Object.entries(b[kind] || {}).forEach(([k, v]) => { if (!m[k] || (v && v.t >= (m[k].t || 0))) m[k] = v; /* b (this device) wins ties */ });
+      out[kind] = m;
+    });
+    return out;
+  }
+  const b64enc = (str) => btoa(unescape(encodeURIComponent(str)));
+  const b64dec = (str) => decodeURIComponent(escape(atob(str.replace(/\s/g, ""))));
+  async function ghFetch(method, body) {
+    const headers = { Accept: "application/vnd.github+json" };
+    const tok = ghToken();
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    if (body) headers["Content-Type"] = "application/json";
+    const url = `https://api.github.com/repos/${SYNC_REPO}/contents/${SYNC_PATH}${method === "GET" ? `?ref=main&t=${Date.now()}` : ""}`;
+    return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  }
+  async function runSync() {
+    if (!SYNC_REPO) return;
+    if (sync.busy) { sync.again = true; return sync.busy; }
+    sync.busy = (async () => {
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = await ghFetch("GET");
+          let remote = { ticks: {}, moves: {}, gym: {} }, sha = null;
+          if (res.ok) { const j = await res.json(); sha = j.sha; try { remote = JSON.parse(b64dec(j.content || "")) || remote; } catch (e) { /* bad file: rewrite it */ } }
+          else if (res.status === 401) throw new Error("the GitHub token was refused. Check it in Sync.");
+          else if (res.status !== 404) throw new Error(`GitHub said ${res.status}`);
+          const merged = mergeSync(remote, sync.data);
+          const changedLocal = JSON.stringify(merged) !== JSON.stringify(sync.data);
+          sync.data = merged;
+          const needPush = sync.dirty && JSON.stringify(mergeSync(remote, {})) !== JSON.stringify(merged);
+          if (!needPush) { sync.dirty = false; saveSyncLocal(); sync.status = "ok"; if (changedLocal) syncRerender(); break; }
+          if (!ghToken()) { saveSyncLocal(); sync.status = "readonly"; if (changedLocal) syncRerender(); break; }
+          const put = await ghFetch("PUT", { message: "Sync ticks, moves and gym log", content: b64enc(JSON.stringify(merged)), branch: "main", ...(sha ? { sha } : {}) });
+          if (put.status === 409 || put.status === 422) continue;          // someone else wrote first: merge again
+          if (put.status === 401 || put.status === 403) throw new Error("the GitHub token can't write to the repo. Check its permissions in Sync.");
+          if (!put.ok) throw new Error(`GitHub said ${put.status}`);
+          sync.dirty = false; saveSyncLocal(); sync.status = "ok"; if (changedLocal) syncRerender();
+          break;
+        }
+        sync.last = Date.now();
+      } catch (e) {
+        sync.status = `error: ${e.message}`;
+      } finally {
+        const again = sync.again; sync.busy = null; sync.again = false;
+        renderSyncBadge();
+        if (again) scheduleSync();
+      }
+    })();
+    return sync.busy;
+  }
+  function syncRerender() {
+    try {
+      if (cal.loaded) { cal.plan = CAL_READONLY ? applyMoves(cal.published.slice()) : cal.plan; if (currentTab() === "calendar") renderCalendar(); }
+      if (gym.loaded) { gym.log = allGymLog(); if (currentTab() === "gym") renderGym(); }
+    } catch (e) { /* nothing rendered yet */ }
+  }
+  function renderSyncBadge() {
+    const btn = $("#sync-btn");
+    if (!btn) return;
+    btn.hidden = !SYNC_REPO;
+    const st = sync.status;
+    btn.dataset.state = st.startsWith("error") ? "error" : !ghToken() ? "readonly" : st === "ok" ? "ok" : "idle";
+    btn.title = st.startsWith("error") ? `Sync problem: ${st.slice(7)}` : !ghToken() ? "This device reads synced ticks but can't send its own yet" : "Ticks, moves and gym logs are synced";
+  }
+  function openSyncDialog() {
+    let dlg = $("#sync-dialog");
+    if (!dlg) {
+      dlg = el("dialog", "cal-dialog sync-dialog"); dlg.id = "sync-dialog";
+      const form = el("form"); form.method = "dialog";
+      form.append(el("h3", null, "Sync across devices"));
+      form.append(el("p", "small sync-state"));
+      const help = el("div", "small muted sync-help");
+      help.innerHTML = `Ticks, moved sessions and gym logs sync through your GitHub repo. Every device can <b>see</b> them; to <b>send</b> changes from this device, paste a GitHub token once:<ol>
+        <li>On GitHub: Settings → Developer settings → Fine-grained tokens → <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Generate new token</a>.</li>
+        <li>Repository access: <b>Only select repositories</b> → <b>${SYNC_REPO.split("/")[1] || "this repo"}</b>.</li>
+        <li>Permissions → Repository → <b>Contents: Read and write</b>. Nothing else.</li>
+        <li>Copy the token and paste it below. It stays on this device only.</li></ol>`;
+      form.append(help);
+      const lab = el("label", null, "GitHub token");
+      const inp = el("input"); inp.type = "password"; inp.id = "sync-token"; inp.autocomplete = "off"; inp.placeholder = "github_pat_…";
+      lab.append(inp); form.append(lab);
+      const actions = el("div", "cal-form-actions");
+      const remove = el("button", "btn btn-ghost", "Remove token"); remove.type = "button";
+      const now = el("button", "btn btn-ghost", "Sync now"); now.type = "button";
+      const save = el("button", "btn btn-primary", "Save"); save.type = "button";
+      actions.append(remove, el("span", "spacer"), now, save);
+      form.append(actions); dlg.append(form); document.body.append(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      remove.addEventListener("click", () => { try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* */ } inp.value = ""; renderSyncState(); renderSyncBadge(); });
+      now.addEventListener("click", async () => { sync.dirty = true; await runSync(); renderSyncState(); });
+      save.addEventListener("click", async () => {
+        const v = inp.value.trim();
+        if (v) { try { localStorage.setItem(TOKEN_KEY, v); } catch (e) { /* */ } }
+        inp.value = ""; sync.dirty = true; await runSync(); renderSyncState();
+      });
+    }
+    renderSyncState();
+    dlg.showModal();
+  }
+  function renderSyncState() {
+    const p = $("#sync-dialog .sync-state");
+    if (!p) return;
+    const st = sync.status;
+    const when = sync.last ? ` Last synced ${new Date(sync.last).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "";
+    p.textContent = st.startsWith("error") ? `⚠ Sync problem: ${st.slice(7)}`
+      : ghToken() ? `✓ This device sends and receives ticks, moves and gym logs.${when}`
+      : `This device receives synced ticks but can't send its own yet.${when}`;
+  }
+
   // Sessions ticked off by hand (e.g. a gym session you didn't record anywhere): "<date>|<title>".
   const TICKS_KEY = "shux-ticks-v1";
   const tickKey = (s) => `${s.date}|${s.title}`;
   function readTicks() {
-    try { const r = JSON.parse(localStorage.getItem(TICKS_KEY) || "[]"); return new Set(Array.isArray(r) ? r : []); } catch (e) { return new Set(); }
+    return new Set(Object.entries(sync.data.ticks).filter(([, v]) => v && v.on).map(([k]) => k));
   }
   function setTick(session, on) {
-    const t = readTicks();
-    if (on) t.add(tickKey(session)); else t.delete(tickKey(session));
-    try { localStorage.setItem(TICKS_KEY, JSON.stringify([...t])); } catch (e) { /* private mode */ }
+    syncSet("ticks", tickKey(session), { on: !!on });
     renderCalendar();
   }
   const MOVES_KEY = "shux-moves-v1";
   const moveKey = (s) => `${s.origDate || s.date}|${s.title}`;
   function readMoves() {
-    try { const r = JSON.parse(localStorage.getItem(MOVES_KEY) || "{}"); return r && typeof r === "object" ? r : {}; } catch (e) { return {}; }
+    const m = {};
+    Object.entries(sync.data.moves).forEach(([k, v]) => { if (v && v.to) m[k] = v.to; });
+    return m;
   }
   function writeMoves(m) {
-    try { localStorage.setItem(MOVES_KEY, JSON.stringify(m)); } catch (e) { /* private mode */ }
+    const cur = readMoves();
+    Object.keys(cur).forEach((k) => { if (!(k in m)) syncSet("moves", k, { to: null }, false); });
+    Object.entries(m).forEach(([k, to]) => { if (cur[k] !== to) syncSet("moves", k, { to }, false); });
+    syncSaved();
   }
   function applyMoves(sessions) {
     const m = readMoves();
@@ -1594,12 +1743,16 @@
     return { low, high, time: /s/i.test(reps) };
   }
   function readGymLog() {
-    try { const r = localStorage.getItem(GYM_KEY); const o = r ? JSON.parse(r) : null; return o && Array.isArray(o.sessions) ? o : { sessions: [] }; }
-    catch (e) { return { sessions: [] }; }
+    return { sessions: Object.values(sync.data.gym).filter((v) => v && v.s).map((v) => v.s).sort((a, b) => (a.date < b.date ? -1 : 1)) };
   }
   function writeGymLog(log) {
     gym.log = log;
-    try { localStorage.setItem(GYM_KEY, JSON.stringify(log)); } catch (e) { /* private mode */ }
+    const cur = sync.data.gym;
+    (log.sessions || []).forEach((x) => {
+      const k = `${x.date}|${x.session}`;
+      if (!cur[k] || JSON.stringify(cur[k].s) !== JSON.stringify(x)) syncSet("gym", k, { s: x }, false);
+    });
+    syncSaved();
   }
   const sessionDef = (id) => gym.program.sessions.find((x) => x.id === id);
   function lastEntry(exId) {
@@ -2166,6 +2319,11 @@
     else dateInput.max = new Date().toISOString().slice(0, 10);
     if (dateInput) dateInput.addEventListener("change", () => { state.endDate = dateInput.value || null; load(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cal.moving) { cal.moving = null; renderCalendar(); } });
+    if ($("#sync-btn")) $("#sync-btn").addEventListener("click", openSyncDialog);
+    renderSyncBadge();
+    runSync();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - sync.last > 60000) runSync(); });
+    $("#refresh").addEventListener("click", () => runSync());
     $("#refresh").addEventListener("click", () => {
       if (currentTab() === "health") load(true);
       else if (currentTab() === "years") showYears(true);
