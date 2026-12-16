@@ -27,7 +27,91 @@
       "sport": "running",
       "title": "Easy steady run, 45–60 min",
       "min": 55,
-      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, nose-breathing. Pure aerobic base, not a hard run. Easy on the legs before Friday's RDLs."
+      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, nose-breathing. Pure aerobic base, not a hard run. Easy on the legs before Friday's RDLs.",
+      "series_start": "2026-12-16",
+      "series": [
+        {
+          "title": "Run: threshold 3×8 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×8 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 5×1 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 5×1 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 3×8 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×8 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 5×1 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 5×1 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 3×9 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×9 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 6×1 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 6×1 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace. Retest soon: a hard 5k or parkrun around now shows how the 10k is coming on."
+        },
+        {
+          "title": "Run: threshold 3×9 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×9 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 6×1 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 6×1 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 3×10 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×10 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 4×1.5 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 4×1.5 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 3×10 min",
+          "min": 45,
+          "notes": "Week A, threshold. 3×10 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 4×1.5 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 4×1.5 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 2×12 min",
+          "min": 45,
+          "notes": "Week A, threshold. 2×12 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 3×2 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 3×2 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: threshold 2×12 min",
+          "min": 45,
+          "notes": "Week A, threshold. 2×12 min at 4:00–4:05 /km, 90 s easy jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 4:05 /km (should feel easy), middle reps mid-range, last rep 4:00 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        },
+        {
+          "title": "Run: 10k pace 3×2 km",
+          "min": 45,
+          "notes": "Week B, 10k pace. 3×2 km at 3:50–3:55 /km, 75 s jog between. 12 min easy + 4×20 s strides first, 8 min easy cool-down after (about 45 min in all). Pacing: rep 1 at 3:55 /km (should feel easy), middle reps mid-range, last rep 3:50 only if still strong. Never quicker. If you fade, start 5 s/km slower next time. Only move up a step if every rep held pace."
+        }
+      ],
+      "series_note": "Wednesdays from 16 Dec follow this list week by week, then repeat the last two."
     },
     {
       "dow": 3,

@@ -36,6 +36,25 @@ from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
 
 
+def _series_variant(item: dict, d: date) -> dict:
+    """A weekly item can carry a 'series': one variant per week from 'series_start'
+    (e.g. alternating run sessions with a slow progression). After the last entry the
+    final two repeat. Before the series starts, the item's own fields apply."""
+    series = item.get("series") or []
+    if not series or not item.get("series_start"):
+        return item
+    try:
+        k = (d - date.fromisoformat(item["series_start"])).days // 7
+    except ValueError:
+        return item
+    if k < 0:
+        return item
+    if k >= len(series):
+        tail = series[-2:] if len(series) >= 2 else series
+        k = len(series) - len(tail) + (k - len(series)) % len(tail)
+    return {**item, **series[k]}
+
+
 def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
     """Expand a weekly template into dated sessions over [start, today + weeks_fwd],
     where start is the plan's fixed start date (tmpl['start'], default = today).
@@ -61,9 +80,12 @@ def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
                 continue
             if (d.isoformat(), item.get("title", "")) in skip:  # skipped this date only
                 continue
-            sessions.append({"date": d.isoformat(), "sport": item.get("sport", "strength"),
-                             "title": item.get("title", ""), "km": item.get("km"),
-                             "min": item.get("min"), "notes": item.get("notes", "")})
+            it = _series_variant(item, d)
+            if (d.isoformat(), it.get("title", "")) in skip:
+                continue
+            sessions.append({"date": d.isoformat(), "sport": it.get("sport", "strength"),
+                             "title": it.get("title", ""), "km": it.get("km"),
+                             "min": it.get("min"), "notes": it.get("notes", "")})
     sessions.sort(key=lambda s: s["date"])
     return json.dumps({"sessions": sessions}, indent=2)
 
