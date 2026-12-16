@@ -155,7 +155,7 @@
       "from": "2026-12-17",
       "title": "Running club 7:15",
       "min": 60,
-      "notes": "Easy to steady, conversational. Wednesday is your hard run, so sit at the easy end if the group pushes on. If the club runs a structured session, tell Claude and Wednesday becomes the bike day instead. Breakfast after, Gym B in the evening."
+      "notes": "Easy to steady, conversational. Wednesday and Saturday are your hard runs, so sit at the easy end if the group pushes on. If the club runs a structured session, tell Claude and the week gets reshuffled. Breakfast after, Gym B in the evening."
     },
     {
       "dow": 4,
@@ -169,7 +169,51 @@
       "sport": "running",
       "title": "Easy run + strides, 45–60 min",
       "min": 55,
-      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Finish with 6 × 20 s strides on flat ground: build smoothly to about mile pace (fast but relaxed, not a sprint), then walk or jog 60–90 s easy between each one. Keep it relaxed, tomorrow is the long ride."
+      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Finish with 6 × 20 s strides on flat ground: build smoothly to about mile pace (fast but relaxed, not a sprint), then walk or jog 60–90 s easy between each one. Keep it relaxed, tomorrow is the long ride.",
+      "until": "2026-12-18"
+    },
+    {
+      "dow": 5,
+      "sport": "running",
+      "from": "2026-12-19",
+      "title": "Run: efforts",
+      "min": 50,
+      "notes": "Speed and hills. Even reps, last one the same pace as the first. Legs heavy from the club? Cut 2 reps.",
+      "series_start": "2026-12-19",
+      "series": [
+        {
+          "title": "Run: fartlek 8×1 min",
+          "notes": "15 min easy + 4 strides, then 8×1 min at 5k pace (3:35–3:40 /km, hard but smooth) with 1 min easy jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: hills 8×45 s",
+          "notes": "15 min easy + 4 strides, then 8×45 s up a steady hill (Putney Hill, or Sawyers Hill in Richmond Park) at a strong, controlled effort, tall and quick feet, jog back down. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: fartlek 10×1 min",
+          "notes": "15 min easy + 4 strides, then 10×1 min at 5k pace (3:35–3:40 /km) with 1 min easy jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: hills 10×45 s",
+          "notes": "15 min easy + 4 strides, then 10×45 s up a steady hill at a strong, controlled effort, jog back down. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: 6×2 min",
+          "notes": "15 min easy + 4 strides, then 6×2 min at 5k pace (3:35–3:40 /km) with 90 s jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: hills 8×60 s",
+          "notes": "15 min easy + 4 strides, then 8×60 s up a steady hill at a strong, controlled effort, jog back down. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: 5×3 min",
+          "notes": "15 min easy + 4 strides, then 5×3 min at 5k pace (3:35–3:40 /km) with 2 min jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        },
+        {
+          "title": "Run: hills 10×60 s",
+          "notes": "15 min easy + 4 strides, then 10×60 s up a steady hill at a strong, controlled effort, jog back down. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+        }
+      ]
     },
     {
       "dow": 6,
