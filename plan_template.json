@@ -137,9 +137,9 @@
     {
       "dow": 5,
       "sport": "running",
-      "title": "Easy steady run, 45–60 min",
+      "title": "Easy run + strides, 45–60 min",
       "min": 55,
-      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Keep it relaxed, tomorrow is the long ride."
+      "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Finish with 6 × 20 s strides on flat ground: build smoothly to about mile pace (fast but relaxed, not a sprint), then walk or jog 60–90 s easy between each one. Keep it relaxed, tomorrow is the long ride."
     },
     {
       "dow": 6,
