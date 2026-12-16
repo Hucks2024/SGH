@@ -9,6 +9,14 @@
   ],
   "weekly": [
     {
+      "dow": 0,
+      "sport": "strength",
+      "title": "Gym A: Push & Squat",
+      "min": 45,
+      "notes": "Late, once home. Squat plus upper push (guided mode on the Gym tab).",
+      "from": "2026-12-14"
+    },
+    {
       "dow": 1,
       "sport": "cycling",
       "title": "Easy commute ride",
@@ -20,7 +28,8 @@
       "sport": "strength",
       "title": "Gym A: Push & Squat",
       "min": 45,
-      "notes": "Late, once home. Squat plus upper push (guided mode on the Gym tab)."
+      "notes": "Late, once home. Squat plus upper push (guided mode on the Gym tab).",
+      "until": "2026-12-13"
     },
     {
       "dow": 2,
@@ -167,16 +176,7 @@
       "sport": "cycling",
       "title": "Long ride: 2 h",
       "min": 120,
-      "notes": "Endurance, your big aerobic day. NP 180–195 W (range 165–195), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington.",
-      "until": "2026-12-19"
-    },
-    {
-      "dow": 6,
-      "sport": "cycling",
-      "from": "2026-12-20",
-      "title": "Long ride with efforts: 2 h",
-      "min": 120,
-      "notes": "Your bike quality day, in daylight. 30–40 min easy (NP 180–195 W), then efforts on a flat road or a steady climb such as Sawyers Hill or Box Hill: weeks 1–2 do 5×3–4 min VO2 at 285–310 W with 3 min easy; weeks 3–4 do 2×15 min threshold at 250–270 W with 5 min easy. Pace the first one at 295–305 W and don't open at 360. Then ride the rest steady and conversational at 180–195 W. Skip the efforts if it's wet and greasy, or if you're tired after football work. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
+      "notes": "Endurance, your big aerobic day. NP 180–195 W (range 165–195), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
     }
   ]
 }
