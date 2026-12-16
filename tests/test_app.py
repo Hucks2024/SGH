@@ -407,5 +407,5 @@ def test_plan_series_progression_week_by_week():
     tmpl = {"start": "2026-12-07", "weekly": [{"dow": 2, "sport": "running", "title": "Easy", "min": 50,
             "series_start": "2026-12-16", "series": [{"title": "A1"}, {"title": "B1"}, {"title": "A2"}, {"title": "B2"}]}]}
     s = _json.loads(_plan_from_template(tmpl, date(2026, 12, 16), weeks_fwd=7))["sessions"]
-    assert [x["title"] for x in s] == ["Easy", "A1", "B1", "A2", "B2", "A2", "B2", "A2"]
+    assert [x["title"] for x in s] == ["Easy", "A1", "B1", "A2", "B2", "A2", "B2", "A2", "B2"]
     assert all(x["sport"] == "running" for x in s) and s[1]["min"] == 50   # unset fields fall back to the item
