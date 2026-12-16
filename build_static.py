@@ -78,6 +78,9 @@ def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
             d = week + timedelta(days=int(item.get("dow", 0)))
             if d < start or d > horizon:                    # keep to [start, horizon]
                 continue
+            if (item.get("from") and d.isoformat() < item["from"]) or \
+               (item.get("until") and d.isoformat() > item["until"]):  # item's own date range
+                continue
             if (d.isoformat(), item.get("title", "")) in skip:  # skipped this date only
                 continue
             it = _series_variant(item, d)
@@ -85,7 +88,8 @@ def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
                 continue
             sessions.append({"date": d.isoformat(), "sport": it.get("sport", "strength"),
                              "title": it.get("title", ""), "km": it.get("km"),
-                             "min": it.get("min"), "notes": it.get("notes", "")})
+                             "min": it.get("min"), "notes": it.get("notes", ""),
+                             **({"alt": it["alt"]} if it.get("alt") else {})})
     sessions.sort(key=lambda s: s["date"])
     return json.dumps({"sessions": sessions}, indent=2)
 

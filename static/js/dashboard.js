@@ -981,6 +981,8 @@
       sport: SPORTS[s.sport] ? s.sport : catToSport(s.sport),
       title: String(s.title || "").slice(0, 80),
       notes: String(s.notes || "").slice(0, 500),
+      // other sports that also complete this session (e.g. a run instead of a ride)
+      alt: Array.isArray(s.alt) ? s.alt.filter((x) => SPORTS[x]) : [],
       km: s.km != null && s.km !== "" ? Number(s.km) : null,
       min: s.min != null && s.min !== "" ? Number(s.min) : null,
     };
@@ -1227,7 +1229,8 @@
     const ticks = readTicks();
     const used = new Set();
     const items = planned.map((s) => {
-      const i = acts.findIndex((a, idx) => !used.has(idx) && a.category === SPORTS[s.sport].cat);
+      const cats = [s.sport, ...(s.alt || [])].map((x) => SPORTS[x].cat);
+      const i = acts.findIndex((a, idx) => !used.has(idx) && cats.includes(a.category));
       if (i >= 0) used.add(i);
       let activity = i >= 0 ? acts[i] : null;
       // A Gym A/B session also counts as done if it was logged in the Gym tab that day.
@@ -1583,7 +1586,7 @@
       el("span", "cal-day-title", session.title || SPORTS[session.sport].label));
     row.append(head);
     const target = [session.km ? `target ${fmtDist(session.km * 1000)}` : null, session.min ? `${session.min} min` : null].filter(Boolean).join(" · ");
-    const meta = [SPORTS[session.sport].label, target || null, past ? "not done" : "planned"].filter(Boolean).join(" · ");
+    const meta = [[session.sport, ...(session.alt || [])].map((x) => SPORTS[x].label).join(" or "), target || null, past ? "not done" : "planned"].filter(Boolean).join(" · ");
     row.append(el("div", "cal-day-meta", meta));
     if (session.notes) row.append(el("div", "cal-day-notes", session.notes));
     if (CAL_READONLY) row.append(moveControls(session));

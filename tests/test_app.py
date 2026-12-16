@@ -409,3 +409,16 @@ def test_plan_series_progression_week_by_week():
     s = _json.loads(_plan_from_template(tmpl, date(2026, 12, 16), weeks_fwd=7))["sessions"]
     assert [x["title"] for x in s] == ["Easy", "A1", "B1", "A2", "B2", "A2", "B2", "A2", "B2"]
     assert all(x["sport"] == "running" for x in s) and s[1]["min"] == 50   # unset fields fall back to the item
+
+
+def test_plan_items_respect_date_range_and_alt():
+    import json
+    from datetime import date
+    import build_static as b
+    tmpl = {"start": "2026-12-07", "weekly": [
+        {"dow": 3, "sport": "cycling", "title": "Old", "until": "2026-12-16"},
+        {"dow": 3, "sport": "cycling", "alt": ["running"], "title": "New", "from": "2026-12-17"},
+    ]}
+    s = json.loads(b._plan_from_template(tmpl, date(2026, 12, 16), 1))["sessions"]
+    assert [(x["date"], x["title"]) for x in s] == [("2026-12-10", "Old"), ("2026-12-17", "New")]
+    assert s[1]["alt"] == ["running"] and "alt" not in s[0]

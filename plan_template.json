@@ -115,17 +115,38 @@
     },
     {
       "dow": 3,
+      "sport": "cycling",
+      "title": "Easy endurance ride",
+      "min": 90,
+      "until": "2026-12-16",
+      "notes": "Z2 endurance, target NP 180–195 W (range 165–195), all-day pace you can chat at. The engine-building hours. Stretch to 2 h if you want more volume."
+    },
+    {
+      "dow": 3,
       "sport": "running",
-      "title": "Easy run, 1 h",
-      "min": 60,
-      "notes": "Easy aerobic, 4:45–5:15 /km (7:40–8:25 /mile), conversational, HR mostly Z2. The day after the Wednesday session, so keep it truly easy: no pace creep, flat route. Friday is bike efforts."
+      "alt": [
+        "cycling"
+      ],
+      "from": "2026-12-17",
+      "title": "Easy run 45 min (or rest)",
+      "min": 45,
+      "notes": "Very easy, 4:50–5:20 /km, HR in Z2: Wednesday was hard and the club is tomorrow morning. Wear lights or hi-vis after work, and stick to lit, quiet routes. Legs heavy or short on time? Take it as a rest day. That's fine. If it's dry and light and you fancy it, an easy 60 min ride counts too."
     },
     {
       "dow": 4,
       "sport": "cycling",
       "title": "Bike efforts: VO2/threshold",
       "min": 90,
-      "notes": "Day off, daytime. Flat roads, turbo, a chaingang or Sawyers Hill reps in Richmond Park. VO2 5×3–4 min at 285–310 W, or threshold 2–3×15 min at 250–270 W. Build: weeks 1–2 5×3–4 min, weeks 3–4 6×4 min (+10–15 W if steady), then a 20-min test around mid-January to reset targets (current estimate FTP ~265–285 W; pace rep 1 at 295–305 W, don't open at 360). Ride first, gym in the evening."
+      "notes": "Day off, daytime. Flat roads, turbo, a chaingang or Sawyers Hill reps in Richmond Park. VO2 5×3–4 min at 285–310 W, or threshold 2–3×15 min at 250–270 W. Build: weeks 1–2 5×3–4 min, weeks 3–4 6×4 min (+10–15 W if steady), then a 20-min test around mid-January to reset targets (current estimate FTP ~265–285 W; pace rep 1 at 295–305 W, don't open at 360). Ride first, gym in the evening.",
+      "until": "2026-12-16"
+    },
+    {
+      "dow": 4,
+      "sport": "running",
+      "from": "2026-12-17",
+      "title": "Running club 7:15",
+      "min": 60,
+      "notes": "Easy to steady, conversational. Wednesday is your hard run, so sit at the easy end if the group pushes on. If the club runs a structured session, tell Claude and Wednesday becomes the bike day instead. Breakfast after, Gym B in the evening."
     },
     {
       "dow": 4,
@@ -146,7 +167,16 @@
       "sport": "cycling",
       "title": "Long ride: 2 h",
       "min": 120,
-      "notes": "Endurance, your big aerobic day. NP 180–195 W (range 165–195), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
+      "notes": "Endurance, your big aerobic day. NP 180–195 W (range 165–195), steady and conversational. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington.",
+      "until": "2026-12-19"
+    },
+    {
+      "dow": 6,
+      "sport": "cycling",
+      "from": "2026-12-20",
+      "title": "Long ride with efforts: 2 h",
+      "min": 120,
+      "notes": "Your bike quality day, in daylight. 30–40 min easy (NP 180–195 W), then efforts on a flat road or a steady climb such as Sawyers Hill or Box Hill: weeks 1–2 do 5×3–4 min VO2 at 285–310 W with 3 min easy; weeks 3–4 do 2×15 min threshold at 250–270 W with 5 min easy. Pace the first one at 295–305 W and don't open at 360. Then ride the rest steady and conversational at 180–195 W. Skip the efforts if it's wet and greasy, or if you're tired after football work. Swap with Saturday if football work lands on Sunday. Finish in time for the Sunday-night travel to Leamington."
     }
   ]
 }
