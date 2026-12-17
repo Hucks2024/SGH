@@ -1,5 +1,8 @@
-# Publishes the Garmin health dashboard to GitHub Pages. It runs only when started by hand
-# (Actions -> Garmin dashboard (GitHub Pages) -> Run workflow), so the site refreshes on request.
+# Publishes the Garmin health dashboard to GitHub Pages. It rebuilds by itself:
+#   - every 30 minutes from 06:00 to 23:00 (UTC), so new Garmin activities show up without asking;
+#   - on every push to main (plan or code changes), except the phone's sync commits, which the
+#     site reads live from the repo anyway;
+#   - or by hand (Actions -> Garmin dashboard (GitHub Pages) -> Run workflow).
 #
 # One-time setup (repository Settings):
 #   1. Secrets and variables -> Actions -> New repository secret:
@@ -8,6 +11,12 @@
 name: Garmin dashboard (GitHub Pages)
 
 on:
+  schedule:
+    - cron: "7,37 6-22 * * *"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "sync/**"
   workflow_dispatch:
     inputs:
       date:

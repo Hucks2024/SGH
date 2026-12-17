@@ -158,9 +158,11 @@ def main() -> int:
             print(f"Garmin error: {exc}", file=sys.stderr)
             return 1
         errs = payload.get("errors") or {}
-        if payload.get("today") or payload.get("sleep") or not errs or not all("rate limit" in e for e in errs.values()):
+        # Retry only when every error looks temporary: rate limits or a Garmin server/token hiccup.
+        transient = lambda e: "rate limit" in e or "token service" in e or "HTTP 5" in e  # noqa: E731
+        if payload.get("today") or payload.get("sleep") or not errs or not all(transient(e) for e in errs.values()):
             break
-        print(f"Garmin is rate limiting; waiting {60 * (attempt + 1)} s before trying again.", file=sys.stderr)
+        print(f"Garmin is unavailable or rate limiting; waiting {60 * (attempt + 1)} s before trying again.", file=sys.stderr)
         time.sleep(60 * (attempt + 1))
     if not payload.get("today") and not payload.get("sleep"):
         # Fail the build so the previously published site stays up.
