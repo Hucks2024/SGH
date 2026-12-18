@@ -139,7 +139,7 @@
       "from": "2026-12-17",
       "title": "Easy run 45 min (or rest)",
       "min": 45,
-      "notes": "Very easy, 4:50–5:20 /km, HR in Z2: Wednesday was hard and the club is tomorrow morning. Wear lights or hi-vis after work, and stick to lit, quiet routes. Legs heavy or short on time? Take it as a rest day. That's fine. If it's dry and light and you fancy it, an easy 60 min ride counts too."
+      "notes": "Very easy, 4:50–5:20 /km, HR in Z2: Wednesday was hard and Saturday is efforts. Wear lights or hi-vis after work, and stick to lit, quiet routes. Legs heavy or short on time? Take it as a rest day. That's fine. If it's dry and light and you fancy it, an easy 60 min ride counts too."
     },
     {
       "dow": 4,
@@ -151,18 +151,10 @@
     },
     {
       "dow": 4,
-      "sport": "running",
-      "from": "2026-12-17",
-      "title": "Running club 7:00",
-      "min": 60,
-      "notes": "Easy to steady, conversational. Wednesday and Saturday are your hard runs, so sit at the easy end if the group pushes on. If the club runs a structured session, tell Claude and the week gets reshuffled. Breakfast after, Gym B in the evening."
-    },
-    {
-      "dow": 4,
       "sport": "strength",
       "title": "Gym B: Pull & RDL",
       "min": 45,
-      "notes": "Evening, after the ride. Hinge plus upper pull (guided mode on the Gym tab). If the ride cooked your legs, keep the RDLs lighter and higher-rep."
+      "notes": "Rest day apart from the gym: no run or ride. Hinge plus upper pull (guided mode on the Gym tab). Keep the RDLs at 1–2 reps in reserve so your legs are fresh for Saturday's efforts."
     },
     {
       "dow": 5,
@@ -178,40 +170,40 @@
       "from": "2026-12-19",
       "title": "Run: efforts",
       "min": 50,
-      "notes": "Speed work on the flat. Even reps, last one the same pace as the first. Legs heavy from the club? Cut 2 reps.",
+      "notes": "Speed work on the flat. Even reps, last one the same pace as the first. Legs heavy? Cut 2 reps.",
       "series_start": "2026-12-19",
       "series": [
         {
           "title": "Run: fartlek 8×1 min",
-          "notes": "15 min easy + 4 strides, then 8×1 min at 5k pace (3:35–3:40 /km, hard but smooth) with 1 min easy jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 8×1 min at 5k pace (3:35–3:40 /km, hard but smooth) with 1 min easy jog. 10 min easy cool-down."
         },
         {
           "title": "Run: 12×200 m",
-          "notes": "15 min easy + 4 strides, then 12×200 m quick and relaxed (about 3:20 /km, roughly 40 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 12×200 m quick and relaxed (about 3:20 /km, roughly 40 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down."
         },
         {
           "title": "Run: fartlek 10×1 min",
-          "notes": "15 min easy + 4 strides, then 10×1 min at 5k pace (3:35–3:40 /km) with 1 min easy jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 10×1 min at 5k pace (3:35–3:40 /km) with 1 min easy jog. 10 min easy cool-down."
         },
         {
           "title": "Run: 8×400 m",
-          "notes": "15 min easy + 4 strides, then 8×400 m at 3:30 /km (84 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 8×400 m at 3:30 /km (84 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down."
         },
         {
           "title": "Run: 6×2 min",
-          "notes": "15 min easy + 4 strides, then 6×2 min at 5k pace (3:35–3:40 /km) with 90 s jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 6×2 min at 5k pace (3:35–3:40 /km) with 90 s jog. 10 min easy cool-down."
         },
         {
           "title": "Run: 10×400 m",
-          "notes": "15 min easy + 4 strides, then 10×400 m at 3:30 /km (84 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 10×400 m at 3:30 /km (84 s each) with 200 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down."
         },
         {
           "title": "Run: 5×3 min",
-          "notes": "15 min easy + 4 strides, then 5×3 min at 5k pace (3:35–3:40 /km) with 2 min jog. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 5×3 min at 5k pace (3:35–3:40 /km) with 2 min jog. 10 min easy cool-down."
         },
         {
           "title": "Run: 6×600 m",
-          "notes": "15 min easy + 4 strides, then 6×600 m at 3:30–3:35 /km (about 2:07 each) with 300 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down. Friday's club should stay easy so you arrive fresh."
+          "notes": "15 min easy + 4 strides, then 6×600 m at 3:30–3:35 /km (about 2:07 each) with 300 m easy jog. Flat and traffic-free: the river path or a track. 10 min easy cool-down."
         }
       ]
     },
