@@ -589,7 +589,6 @@ body.cal-dragging, body.cal-dragging * { cursor: grabbing !important; -webkit-us
 .cal-daynote-edit { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--text-secondary) 25%, transparent); }
 .cal-daynote-head { font-weight: 700; }
-.cal-daynote-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .cal-quick { padding: 4px 10px; font-size: 13px; border-radius: 999px; }
 .cal-daynote-edit textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 10px; resize: vertical;
   border: 1px solid color-mix(in srgb, var(--text-secondary) 35%, transparent); background: transparent; color: inherit; }

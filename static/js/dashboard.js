@@ -1175,14 +1175,8 @@
     const n = readDayNote(iso);
     const wrap = el("div", "cal-daynote-edit");
     wrap.append(el("div", "cal-daynote-head", "Day notes"));
-    const quick = el("div", "cal-daynote-quick");
     const ta = el("textarea"); ta.rows = 3; ta.maxLength = 500; ta.value = n.text;
     ta.placeholder = "Sauna, how you felt, sleep, anything…"; ta.setAttribute("aria-label", "Day notes");
-    ["🧖 Sauna", "🧊 Ice bath", "🧘 Stretch", "😴 Tired", "🤒 Ill", "🍺 Night out"].forEach((q) => {
-      const b = el("button", "btn btn-ghost cal-quick", q); b.type = "button";
-      b.addEventListener("click", () => { ta.value = ta.value.trim() ? `${ta.value.trim()}\n${q}` : q; save(); });
-      quick.append(b);
-    });
     const work = el("div", "cal-daynote-work-row");
     const wf = el("input"); wf.type = "time"; wf.value = n.wf; wf.setAttribute("aria-label", "Work from");
     const wt = el("input"); wt.type = "time"; wt.value = n.wt; wt.setAttribute("aria-label", "Work until");
@@ -1198,7 +1192,7 @@
     ta.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(save, 700); });
     ta.addEventListener("blur", () => { clearTimeout(tmr); save(); });
     wf.addEventListener("change", save); wt.addEventListener("change", save);
-    wrap.append(quick, ta, work, status);
+    wrap.append(ta, work, status);
     wrap._flush = () => { clearTimeout(tmr); save(); };
     return wrap;
   }
