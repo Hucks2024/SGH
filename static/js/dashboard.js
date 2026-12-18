@@ -999,11 +999,11 @@
   const SYNC_REPO = document.body.dataset.syncRepo || "";
   const SYNC_PATH = "sync/sync.json";
   const SYNC_KEY = "shux-sync-v1", TOKEN_KEY = "shux-gh-token";
-  const sync = { data: { ticks: {}, moves: {}, gym: {} }, sha: null, last: 0, status: "", busy: null, timer: null, dirty: false };
+  const sync = { data: { ticks: {}, moves: {}, gym: {}, notes: {} }, sha: null, last: 0, status: "", busy: null, timer: null, dirty: false };
   (function loadSyncLocal() {
     try {
       const raw = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
-      if (raw && typeof raw === "object") { ["ticks", "moves", "gym"].forEach((k) => { sync.data[k] = raw[k] || {}; }); sync.dirty = !!raw.dirty; return; }
+      if (raw && typeof raw === "object") { ["ticks", "moves", "gym", "notes"].forEach((k) => { sync.data[k] = raw[k] || {}; }); sync.dirty = !!raw.dirty; return; }
     } catch (e) { /* fall through to migration */ }
     // one-off migration from the per-device stores
     const now = Date.now();
@@ -1026,7 +1026,7 @@
   const ghToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } };
   function mergeSync(a, b) {
     const out = {};
-    ["ticks", "moves", "gym"].forEach((kind) => {
+    ["ticks", "moves", "gym", "notes"].forEach((kind) => {
       const m = { ...(a[kind] || {}) };
       Object.entries(b[kind] || {}).forEach(([k, v]) => { if (!m[k] || (v && v.t >= (m[k].t || 0))) m[k] = v; /* b (this device) wins ties */ });
       out[kind] = m;
@@ -1050,7 +1050,7 @@
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const res = await ghFetch("GET");
-          let remote = { ticks: {}, moves: {}, gym: {} }, sha = null;
+          let remote = { ticks: {}, moves: {}, gym: {}, notes: {} }, sha = null;
           if (res.ok) { const j = await res.json(); sha = j.sha; try { remote = JSON.parse(b64dec(j.content || "")) || remote; } catch (e) { /* bad file: rewrite it */ } }
           else if (res.status === 401) throw new Error("the GitHub token was refused. Check it in Sync.");
           else if (res.status !== 404) throw new Error(`GitHub said ${res.status}`);
@@ -1060,7 +1060,7 @@
           const needPush = sync.dirty && JSON.stringify(mergeSync(remote, {})) !== JSON.stringify(merged);
           if (!needPush) { sync.dirty = false; saveSyncLocal(); sync.status = "ok"; if (changedLocal) syncRerender(); break; }
           if (!ghToken()) { saveSyncLocal(); sync.status = "readonly"; if (changedLocal) syncRerender(); break; }
-          const put = await ghFetch("PUT", { message: "Sync ticks, moves and gym log", content: b64enc(JSON.stringify(merged)), branch: "main", ...(sha ? { sha } : {}) });
+          const put = await ghFetch("PUT", { message: "Sync ticks, moves, gym log and day notes", content: b64enc(JSON.stringify(merged)), branch: "main", ...(sha ? { sha } : {}) });
           if (put.status === 409 || put.status === 422) continue;          // someone else wrote first: merge again
           if (put.status === 401 || put.status === 403) throw new Error("the GitHub token can't write to the repo. Check its permissions in Sync.");
           if (!put.ok) throw new Error(`GitHub said ${put.status}`);
@@ -1090,7 +1090,7 @@
     btn.hidden = !SYNC_REPO;
     const st = sync.status;
     btn.dataset.state = st.startsWith("error") ? "error" : !ghToken() ? "readonly" : st === "ok" ? "ok" : "idle";
-    btn.title = st.startsWith("error") ? `Sync problem: ${st.slice(7)}` : !ghToken() ? "This device reads synced ticks but can't send its own yet" : "Ticks, moves and gym logs are synced";
+    btn.title = st.startsWith("error") ? `Sync problem: ${st.slice(7)}` : !ghToken() ? "This device reads synced ticks but can't send its own yet" : "Ticks, moves, gym logs and day notes are synced";
   }
   function openSyncDialog() {
     let dlg = $("#sync-dialog");
@@ -1100,7 +1100,7 @@
       form.append(el("h3", null, "Sync across devices"));
       form.append(el("p", "small sync-state"));
       const help = el("div", "small muted sync-help");
-      help.innerHTML = `Ticks, moved sessions and gym logs sync through your GitHub repo. Every device can <b>see</b> them; to <b>send</b> changes from this device, paste a GitHub token once:<ol>
+      help.innerHTML = `Ticks, moved sessions, gym logs and day notes sync through your GitHub repo. Every device can <b>see</b> them; to <b>send</b> changes from this device, paste a GitHub token once:<ol>
         <li>On GitHub: Settings → Developer settings → Fine-grained tokens → <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Generate new token</a>.</li>
         <li>Repository access: <b>Only select repositories</b> → <b>${SYNC_REPO.split("/")[1] || "this repo"}</b>.</li>
         <li>Permissions → Repository → <b>Contents: Read and write</b>. Nothing else.</li>
@@ -1133,7 +1133,7 @@
     const st = sync.status;
     const when = sync.last ? ` Last synced ${new Date(sync.last).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : "";
     p.textContent = st.startsWith("error") ? `⚠ Sync problem: ${st.slice(7)}`
-      : ghToken() ? `✓ This device sends and receives ticks, moves and gym logs.${when}`
+      : ghToken() ? `✓ This device sends and receives ticks, moves, gym logs and day notes.${when}`
       : `This device receives synced ticks but can't send its own yet.${when}`;
   }
 
@@ -1146,6 +1146,61 @@
   function setTick(session, on) {
     syncSet("ticks", tickKey(session), { on: !!on });
     renderCalendar();
+  }
+  // Day notes (sauna, work hours, anything): {"<date>": {text, wf, wt}} in the sync store.
+  function readDayNote(iso) {
+    const v = sync.data.notes[iso];
+    return v ? { text: v.text || "", wf: v.wf || "", wt: v.wt || "" } : { text: "", wf: "", wt: "" };
+  }
+  function writeDayNote(iso, note) {
+    const cur = readDayNote(iso);
+    const next = { text: (note.text || "").slice(0, 500), wf: note.wf || "", wt: note.wt || "" };
+    if (cur.text === next.text && cur.wf === next.wf && cur.wt === next.wt) return;
+    syncSet("notes", iso, next);
+    renderCalendar();
+  }
+  const fmtHHMM = (t) => { const [h, m] = t.split(":").map(Number); return m ? `${h}:${String(m).padStart(2, "0")}` : String(h); };
+  function workLabel(n) { return n.wf || n.wt ? `💼 ${n.wf ? fmtHHMM(n.wf) : "?"}–${n.wt ? fmtHHMM(n.wt) : "?"}` : ""; }
+  function dayNoteChip(iso) {
+    const n = readDayNote(iso);
+    const work = workLabel(n), text = n.text.trim();
+    if (!work && !text) return null;
+    const box = el("div", "cal-daynote");
+    if (work) box.append(el("span", "cal-daynote-work", work));
+    if (text) box.append(el("span", "cal-daynote-text", text));
+    box.title = [work, text].filter(Boolean).join("\n");
+    return box;
+  }
+  function dayNoteEditor(iso) {
+    const n = readDayNote(iso);
+    const wrap = el("div", "cal-daynote-edit");
+    wrap.append(el("div", "cal-daynote-head", "Day notes"));
+    const quick = el("div", "cal-daynote-quick");
+    const ta = el("textarea"); ta.rows = 3; ta.maxLength = 500; ta.value = n.text;
+    ta.placeholder = "Sauna, how you felt, sleep, anything…"; ta.setAttribute("aria-label", "Day notes");
+    ["🧖 Sauna", "🧊 Ice bath", "🧘 Stretch", "😴 Tired", "🤒 Ill", "🍺 Night out"].forEach((q) => {
+      const b = el("button", "btn btn-ghost cal-quick", q); b.type = "button";
+      b.addEventListener("click", () => { ta.value = ta.value.trim() ? `${ta.value.trim()}\n${q}` : q; save(); });
+      quick.append(b);
+    });
+    const work = el("div", "cal-daynote-work-row");
+    const wf = el("input"); wf.type = "time"; wf.value = n.wf; wf.setAttribute("aria-label", "Work from");
+    const wt = el("input"); wt.type = "time"; wt.value = n.wt; wt.setAttribute("aria-label", "Work until");
+    const clr = el("button", "btn btn-ghost cal-quick", "Clear"); clr.type = "button";
+    clr.addEventListener("click", () => { wf.value = ""; wt.value = ""; save(); });
+    work.append(el("span", null, "💼 Work"), wf, el("span", null, "to"), wt, clr);
+    const status = el("div", "small muted cal-daynote-status", "");
+    function save() {
+      writeDayNote(iso, { text: ta.value, wf: wf.value, wt: wt.value });
+      status.textContent = SYNC_REPO && ghToken() ? "Saved and synced." : "Saved on this device.";
+    }
+    let tmr = null;
+    ta.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(save, 700); });
+    ta.addEventListener("blur", () => { clearTimeout(tmr); save(); });
+    wf.addEventListener("change", save); wt.addEventListener("change", save);
+    wrap.append(quick, ta, work, status);
+    wrap._flush = () => { clearTimeout(tmr); save(); };
+    return wrap;
   }
   const MOVES_KEY = "shux-moves-v1";
   const moveKey = (s) => `${s.origDate || s.date}|${s.title}`;
@@ -1288,6 +1343,8 @@
         hd.append(addBtn);
       }
       cell.append(hd);
+      const noteChip = dayNoteChip(iso);
+      if (noteChip) cell.append(noteChip);
 
       const { items, extras } = dayView(iso);
       items.forEach(({ session, activity }) => {
@@ -1330,7 +1387,7 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "Tap a day to tick a session off (✓ Done) or move it; or drag a session to another day (on a phone, press and hold it first). Ticks and moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
+      ? "Tap a day to add notes (sauna, work hours), tick a session off (✓ Done) or move it; or drag a session to another day (on a phone, press and hold it first). Ticks and moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
       : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
@@ -1550,6 +1607,7 @@
     const spacer = el("span", "spacer");
     const close = el("button", "btn btn-primary", "Close"); close.type = "button";
     close.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => { const ed = $(".cal-daynote-edit", dlg); if (ed && ed._flush) ed._flush(); });
     actions.append(spacer, close);
     form.append(actions);
     dlg.append(form);
@@ -1637,10 +1695,8 @@
       activity && (activity.ticked || activity.loggedInGym) ? tickedRow(session, activity)
         : activity ? activityRow(activity, session.title || SPORTS[session.sport].label) : plannedRow(session)));
     extras.forEach((a) => rows.push(activityRow(a, null)));
-    if (!rows.length) {
-      const known = iso <= (cal.endDate || todayISO());
-      rows.push(el("div", "empty", known ? "Nothing planned or recorded on this day." : "This day is after the data this site was built with."));
-    }
+    if (!rows.length && iso <= (cal.endDate || todayISO())) rows.push(el("div", "empty", "Nothing planned or recorded on this day."));
+    rows.push(dayNoteEditor(iso));
     body.replaceChildren(...rows);
     dlg.showModal();
   }
