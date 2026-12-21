@@ -597,3 +597,6 @@ body.cal-dragging, body.cal-dragging * { cursor: grabbing !important; -webkit-us
   border: 1px solid color-mix(in srgb, var(--text-secondary) 35%, transparent); }
 .cal-daynote-work-row > span:first-child { flex-basis: 100%; font-weight: 700; }
 .cal-daynote-work-row .cal-quick { white-space: nowrap; }
+.cal-del-btn { color: #d33a5c; }
+.cal-day-dialog .cal-form-actions { display: flex; align-items: center; gap: 8px; }
+.cal-day-add { align-self: flex-start; margin-top: 4px; }

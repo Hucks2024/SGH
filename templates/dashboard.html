@@ -184,7 +184,6 @@
       <div class="gym-focus" hidden></div>
     </div>
 
-    {% if not static_src %}
     <dialog id="cal-dialog" class="cal-dialog">
       <form method="dialog" id="cal-form">
         <h3 id="cal-form-title">Session</h3>
@@ -214,6 +213,7 @@
       </form>
     </dialog>
 
+    {% if not static_src %}
     <dialog id="cal-json" class="cal-dialog">
       <form method="dialog">
         <h3 id="cal-json-title">Plan JSON</h3>

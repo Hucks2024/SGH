@@ -999,11 +999,13 @@
   const SYNC_REPO = document.body.dataset.syncRepo || "";
   const SYNC_PATH = "sync/sync.json";
   const SYNC_KEY = "shux-sync-v1", TOKEN_KEY = "shux-gh-token";
-  const sync = { data: { ticks: {}, moves: {}, gym: {}, notes: {} }, sha: null, last: 0, status: "", busy: null, timer: null, dirty: false };
+  const SYNC_KINDS = ["ticks", "moves", "gym", "notes", "added", "hidden"];
+  const emptySync = () => Object.fromEntries(SYNC_KINDS.map((k) => [k, {}]));
+  const sync = { data: emptySync(), sha: null, last: 0, status: "", busy: null, timer: null, dirty: false };
   (function loadSyncLocal() {
     try {
       const raw = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
-      if (raw && typeof raw === "object") { ["ticks", "moves", "gym", "notes"].forEach((k) => { sync.data[k] = raw[k] || {}; }); sync.dirty = !!raw.dirty; return; }
+      if (raw && typeof raw === "object") { SYNC_KINDS.forEach((k) => { sync.data[k] = raw[k] || {}; }); sync.dirty = !!raw.dirty; return; }
     } catch (e) { /* fall through to migration */ }
     // one-off migration from the per-device stores
     const now = Date.now();
@@ -1026,7 +1028,7 @@
   const ghToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } };
   function mergeSync(a, b) {
     const out = {};
-    ["ticks", "moves", "gym", "notes"].forEach((kind) => {
+    SYNC_KINDS.forEach((kind) => {
       const m = { ...(a[kind] || {}) };
       Object.entries(b[kind] || {}).forEach(([k, v]) => { if (!m[k] || (v && v.t >= (m[k].t || 0))) m[k] = v; /* b (this device) wins ties */ });
       out[kind] = m;
@@ -1050,8 +1052,8 @@
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const res = await ghFetch("GET");
-          let remote = { ticks: {}, moves: {}, gym: {}, notes: {} }, sha = null;
-          if (res.ok) { const j = await res.json(); sha = j.sha; try { remote = JSON.parse(b64dec(j.content || "")) || remote; } catch (e) { /* bad file: rewrite it */ } }
+          let remote = emptySync(), sha = null;
+          if (res.ok) { const j = await res.json(); sha = j.sha; try { remote = { ...emptySync(), ...(JSON.parse(b64dec(j.content || "")) || {}) }; } catch (e) { /* bad file: rewrite it */ } }
           else if (res.status === 401) throw new Error("the GitHub token was refused. Check it in Sync.");
           else if (res.status !== 404) throw new Error(`GitHub said ${res.status}`);
           const merged = mergeSync(remote, sync.data);
@@ -1060,7 +1062,7 @@
           const needPush = sync.dirty && JSON.stringify(mergeSync(remote, {})) !== JSON.stringify(merged);
           if (!needPush) { sync.dirty = false; saveSyncLocal(); sync.status = "ok"; if (changedLocal) syncRerender(); break; }
           if (!ghToken()) { saveSyncLocal(); sync.status = "readonly"; if (changedLocal) syncRerender(); break; }
-          const put = await ghFetch("PUT", { message: "Sync ticks, moves, gym log and day notes", content: b64enc(JSON.stringify(merged)), branch: "main", ...(sha ? { sha } : {}) });
+          const put = await ghFetch("PUT", { message: "Sync calendar, gym log and day notes", content: b64enc(JSON.stringify(merged)), branch: "main", ...(sha ? { sha } : {}) });
           if (put.status === 409 || put.status === 422) continue;          // someone else wrote first: merge again
           if (put.status === 401 || put.status === 403) throw new Error("the GitHub token can't write to the repo. Check its permissions in Sync.");
           if (!put.ok) throw new Error(`GitHub said ${put.status}`);
@@ -1080,7 +1082,7 @@
   }
   function syncRerender() {
     try {
-      if (cal.loaded) { cal.plan = CAL_READONLY ? applyMoves(cal.published.slice()) : cal.plan; if (currentTab() === "calendar") renderCalendar(); }
+      if (cal.loaded) { cal.plan = CAL_READONLY ? composePlan() : cal.plan; if (currentTab() === "calendar") renderCalendar(); }
       if (gym.loaded) { gym.log = allGymLog(); if (currentTab() === "gym") renderGym(); }
     } catch (e) { /* nothing rendered yet */ }
   }
@@ -1217,12 +1219,38 @@
       return to && /^\d{4}-\d{2}-\d{2}$/.test(to) && to !== s.date ? { ...s, origDate: s.date, date: to } : s;
     });
   }
+  // Sessions you add on the site, and planned sessions you delete, live in the sync store too.
+  function readAdded() {
+    return Object.entries(sync.data.added || {})
+      .filter(([, v]) => v && v.s && !v.del)
+      .map(([id, v]) => { const n = normSession(v.s); return n ? { ...n, id, added: true } : null; })
+      .filter(Boolean);
+  }
+  const isHidden = (s) => { const v = (sync.data.hidden || {})[moveKey(s)]; return !!(v && v.on); };
+  function composePlan() {
+    return applyMoves(cal.published.concat(readAdded())).filter((s) => s.added || !isHidden(s));
+  }
+  function deletePlanned(session) {
+    const what = session.title || SPORTS[session.sport].label;
+    if (!confirm(`Delete “${what}” on ${fmtDay(session.date)}?`)) return false;
+    if (session.added) syncSet("added", session.id, { del: true });
+    else syncSet("hidden", moveKey(session), { on: true });
+    cal.plan = composePlan();
+    renderCalendar();
+    return true;
+  }
+  function restoreDeleted() {
+    Object.entries(sync.data.hidden || {}).forEach(([k, v]) => { if (v && v.on) syncSet("hidden", k, { on: false }, false); });
+    syncSaved();
+    cal.plan = composePlan();
+    renderCalendar();
+  }
   function moveSession(session, toIso) {
     const m = readMoves();
     const k = moveKey(session);
     if (toIso === (session.origDate || session.date)) delete m[k]; else m[k] = toIso;
     writeMoves(m);
-    cal.plan = applyMoves(cal.published.slice());
+    cal.plan = composePlan();
     cal.moving = null;
     renderCalendar();
   }
@@ -1246,7 +1274,7 @@
       cal.fetchedAt = body.fetchedAt;
       try { cal.published = planRes && planRes.ok ? parsePlan(await planRes.json()) : []; } catch (e) { cal.published = []; }
       const stored = CAL_READONLY ? null : readStored();
-      cal.plan = stored ? parsePlan(stored) : (CAL_READONLY ? applyMoves(cal.published.slice()) : cal.published.slice());
+      cal.plan = stored ? parsePlan(stored) : (CAL_READONLY ? composePlan() : cal.published.slice());
       cal.loaded = true;
     })();
     try { await cal.loading; } finally { cal.loading = null; }
@@ -1381,7 +1409,7 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "Tap a day to add notes (sauna, work hours), tick a session off (✓ Done) or move it; or drag a session to another day (on a phone, press and hold it first). Ticks and moves are saved on this device. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
+      ? "Tap a day to add a session or notes (sauna, work hours), tick a session off (✓ Done), move it or delete it; or drag a session to another day (on a phone, press and hold it first). Your changes sync across devices. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
       : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
@@ -1558,6 +1586,7 @@
     bar.replaceChildren();
     bar.classList.toggle("is-moving", !!cal.moving);
     const count = Object.keys(readMoves()).length;
+    const hiddenCount = Object.values(sync.data.hidden || {}).filter((v) => v && v.on).length;
     if (cal.moving) {
       const s = cal.moving;
       bar.append(el("span", "cal-movebar-text", `Moving “${s.title || SPORTS[s.sport].label}”: tap the day you want it on.`));
@@ -1565,14 +1594,22 @@
       cancel.addEventListener("click", () => { cal.moving = null; renderCalendar(); });
       bar.append(cancel);
       bar.hidden = false;
-    } else if (CAL_READONLY && count) {
-      bar.append(el("span", "cal-movebar-text muted", `${count} session${count === 1 ? "" : "s"} moved on this device.`));
-      const reset = el("button", "btn btn-ghost", "Undo all moves"); reset.type = "button";
-      reset.addEventListener("click", () => {
-        if (!confirm("Put every moved session back on its original day?")) return;
-        writeMoves({}); cal.plan = applyMoves(cal.published.slice()); renderCalendar();
-      });
-      bar.append(reset);
+    } else if (CAL_READONLY && (count || hiddenCount)) {
+      if (count) {
+        bar.append(el("span", "cal-movebar-text muted", `${count} session${count === 1 ? "" : "s"} moved.`));
+        const reset = el("button", "btn btn-ghost", "Undo all moves"); reset.type = "button";
+        reset.addEventListener("click", () => {
+          if (!confirm("Put every moved session back on its original day?")) return;
+          writeMoves({}); cal.plan = composePlan(); renderCalendar();
+        });
+        bar.append(reset);
+      }
+      if (hiddenCount) {
+        bar.append(el("span", "cal-movebar-text muted", `${hiddenCount} planned session${hiddenCount === 1 ? "" : "s"} deleted.`));
+        const restore = el("button", "btn btn-ghost", "Restore deleted"); restore.type = "button";
+        restore.addEventListener("click", () => { if (confirm("Bring back every planned session you deleted?")) restoreDeleted(); });
+        bar.append(restore);
+      }
       bar.hidden = false;
     } else bar.hidden = true;
   }
@@ -1676,12 +1713,15 @@
       box.append(el("span", "cal-move-from muted small", `moved from ${fmtDay(session.origDate)}`),
         mk("Put back", () => { close(); moveSession(session, session.origDate); }));
     }
+    if (session.added) box.append(mk("Edit", () => { close(); openSession({ id: session.id }); }));
+    box.append(mk("Delete", () => { if (deletePlanned(session)) close(); }, "btn btn-ghost cal-del-btn"));
     return box;
   }
 
   function openDay(iso) {
     const dlg = ensureDayDialog();
     $("h3", dlg).textContent = fmtDay(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    dlg.dataset.iso = iso;
     const body = $(".cal-day-body", dlg);
     const { items, extras } = dayView(iso);
     const rows = [];
@@ -1690,6 +1730,11 @@
         : activity ? activityRow(activity, session.title || SPORTS[session.sport].label) : plannedRow(session)));
     extras.forEach((a) => rows.push(activityRow(a, null)));
     if (!rows.length && iso <= (cal.endDate || todayISO())) rows.push(el("div", "empty", "Nothing planned or recorded on this day."));
+    if (CAL_READONLY) {
+      const add = el("button", "btn btn-ghost cal-day-add", "＋ Add session"); add.type = "button";
+      add.addEventListener("click", () => { dlg.close(); openSession({ date: iso }); });
+      rows.push(add);
+    }
     rows.push(dayNoteEditor(iso));
     body.replaceChildren(...rows);
     dlg.showModal();
@@ -1698,7 +1743,8 @@
   // ---- add / edit ----
   function openSession(data) {
     const dlg = $("#cal-dialog");
-    const existing = data && data.id ? cal.plan.find((x) => x.id === data.id) : null;
+    const pool = CAL_READONLY ? readAdded() : cal.plan;
+    const existing = data && data.id ? pool.find((x) => x.id === data.id) : null;
     $("#cal-form-title").textContent = existing ? "Edit session" : "New session";
     $("#f-id").value = existing ? existing.id : "";
     $("#f-date").value = (existing || data).date || todayISO();
@@ -1711,6 +1757,7 @@
     dlg.showModal();
   }
   function saveSession() {
+    if (CAL_READONLY) return saveAddedSession();
     const s = normSession({
       id: $("#f-id").value || null, date: $("#f-date").value, sport: $("#f-sport").value,
       title: $("#f-title").value, km: $("#f-km").value, min: $("#f-min").value, notes: $("#f-notes").value,
@@ -1722,7 +1769,28 @@
     $("#cal-dialog").close();
     renderCalendar();
   }
+  function saveAddedSession() {
+    const id = $("#f-id").value || uid();
+    const s = normSession({ date: $("#f-date").value, sport: $("#f-sport").value, title: $("#f-title").value,
+      km: $("#f-km").value, min: $("#f-min").value, notes: $("#f-notes").value });
+    if (!s) return;
+    if (!s.title) s.title = SPORTS[s.sport].label;
+    const prev = readAdded().find((x) => x.id === id);
+    if (prev) {  // an edit replaces any move of the old version
+      const k = `${prev.date}|${prev.title}`;
+      if (readMoves()[k]) syncSet("moves", k, { to: null }, false);
+    }
+    syncSet("added", id, { s: { date: s.date, sport: s.sport, title: s.title, km: s.km, min: s.min, notes: s.notes } });
+    cal.plan = composePlan();
+    $("#cal-dialog").close();
+    renderCalendar();
+  }
   function deleteSession() {
+    if (CAL_READONLY) {
+      const s = readAdded().find((x) => x.id === $("#f-id").value);
+      if (s && deletePlanned(s)) $("#cal-dialog").close();
+      return;
+    }
     const id = $("#f-id").value;
     if (id) writeStored(cal.plan.filter((x) => x.id !== id));
     $("#cal-dialog").close();
@@ -1749,11 +1817,12 @@
     $("#cal-prev").addEventListener("click", () => { cal.month = addMonths(cal.month, -1); renderCalendar(); });
     $("#cal-next").addEventListener("click", () => { cal.month = addMonths(cal.month, 1); renderCalendar(); });
     $("#cal-today").addEventListener("click", () => { cal.month = firstOfMonth(new Date()); renderCalendar(); });
-    if (CAL_READONLY) return;  // the published site has no editing controls
-    $("#cal-add").addEventListener("click", () => openSession({ date: todayISO() }));
     $("#cal-form").addEventListener("submit", (e) => { e.preventDefault(); saveSession(); });
     $("#f-cancel").addEventListener("click", () => $("#cal-dialog").close());
     $("#f-delete").addEventListener("click", deleteSession);
+    $("#cal-dialog").addEventListener("click", (e) => { if (e.target === $("#cal-dialog")) $("#cal-dialog").close(); });
+    if (CAL_READONLY) return;  // plan import/export is app-only
+    $("#cal-add").addEventListener("click", () => openSession({ date: todayISO() }));
     $("#cal-export").addEventListener("click", () => openJson("export"));
     $("#cal-import").addEventListener("click", () => openJson("import"));
     $("#cal-json-cancel").addEventListener("click", () => $("#cal-json").close());
