@@ -430,11 +430,12 @@ def test_manual_correction_replaces_incomplete_recording(tmp_path):
     f = tmp_path / "m.json"
     f.write_text(json.dumps({"activities": [
         {"date": "2026-12-26", "sport": "running", "name": "Hills", "km": 23.74, "min": 141, "replaces": True}]}))
-    for watch in ([], [{"date": "2026-12-26", "category": "running", "distanceM": 21380}]):
+    for watch in ([], [{"date": "2026-12-26", "category": "running", "distanceM": 21380, "load": 367}]):
         walk = {"date": "2026-12-26", "category": "walking", "distanceM": 2160}
         acts = merge_manual({"activities": [walk, *watch]}, f)["activities"]
         assert sorted(a["distanceM"] for a in acts) == [2160, 23740]
         assert all("replaces" not in a for a in acts)
+        assert [a["load"] for a in acts if a.get("manual")] == [367 if watch else None]
 
 
 # ---------------------------------------------------------------- COROS through Intervals.icu
@@ -531,3 +532,29 @@ def test_heatmap_takes_ends_from_the_track_when_missing(tmp_path):
     rides = [{"activityId": f"i{i}", "activityType": {"typeKey": "cycling"}, "hasTrack": True} for i in range(6)]
     out = H.publishable(rides, {f"i{i}": {"d": "2026-12-26", "p": H.encode(pts)} for i in range(6)})
     assert out["hiddenPlaces"] == 2                # same start and finish six times: both hidden
+
+
+def test_coros_file_merges_checks_and_serves(tmp_path):
+    import json
+    from coros_data import CorosFile, merge
+    from intervals_client import MergedClient
+    run = {"id": "11", "sport": 100, "start": 1798277220, "end": 1798286252, "sec": 7553, "km": 21.38, "climb": 482}
+    s = merge({}, {"days": {"2026-12-26": {"restingHR": 41, "sleepMin": 517, "deepMin": 108, "stress": None}}, "activities": [run]})
+    s = merge(s, {"days": {"2026-12-26": {"hrv": 100}}, "activities": [{**run, "hr": 162}]})
+    assert s["days"]["2026-12-26"] == {"restingHR": 41, "sleepMin": 517, "deepMin": 108, "hrv": 100}
+    assert len(s["activities"]) == 1 and s["activities"][0]["hr"] == 162
+    for bad in ({"days": {"2026-12-26": {"lat": 51.6}}}, {"days": {"2026-12-26": {"restingHR": 400}}},
+                {"activities": [{**run, "coords": 1}]}, {"activities": [{"id": "12", "sport": 100}]}, {"gps": []}):
+        with pytest.raises(ValueError):
+            merge(s, bad)
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps(s))
+    c = MergedClient(FakeGarmin(), CorosFile(f), date(2026, 12, 25), date(2026, 12, 26))
+    assert c.search_activities("running")[0]["startTimeLocal"] == "2026-12-26 09:27:00"
+    assert c.hrv_summaries(date(2026, 12, 1), date(2026, 12, 26))["hrvSummaries"][-1] == {"calendarDate": "2026-12-26", "lastNightAvg": 100}
+    assert c.sleep_summaries(date(2026, 12, 1), date(2026, 12, 26))[0]["deepSleepSeconds"] == 6480
+
+
+def test_saved_coros_file_is_valid():
+    from coros_data import load, merge
+    assert merge({}, load()) == load()

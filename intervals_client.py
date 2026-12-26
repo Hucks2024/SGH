@@ -134,7 +134,7 @@ def _category(a: dict) -> str:
 class MergedClient:
     """Garmin client with COROS sessions and days added. Garmin wins where both have data."""
 
-    def __init__(self, garmin: Any, intervals: IntervalsClient, since: date, end: date) -> None:
+    def __init__(self, garmin: Any, intervals: Any, since: date, end: date) -> None:
         self._garmin, self._intervals = garmin, intervals
         self.extra = intervals.activities(since, end) if since <= end else []
         self.days = {str(r["id"])[:10]: r for r in (intervals.wellness(since, end) if since <= end else [])}
@@ -171,11 +171,12 @@ class MergedClient:
     def daily_summaries(self, start: date, end: date) -> dict:
         rows = [r for r in (self._garmin.daily_summaries(start, end) or {}).get("data") or [] if isinstance(r, dict)]
         have = {str(r.get("calendarDate"))[:10] for r in rows if (r.get("heartRate") or {}).get("restingValue")}
-        new = self._missing(start, end, have, "restingHR", "steps")
+        new = self._missing(start, end, have, "restingHR", "steps", "stress")
         replaced = {d for d, _ in new}
         rows = [r for r in rows if str(r.get("calendarDate"))[:10] not in replaced]
         rows += [{"calendarDate": d, "includesWellnessData": True,
-                  "heartRate": {"restingValue": r.get("restingHR")},
+                  "heartRate": {"restingValue": r.get("restingHR"), "minValue": r.get("minHR"), "maxValue": r.get("maxHR")},
+                  "stress": {"avgLevel": r.get("stress")},
                   "movement": {"steps": {"value": r.get("steps")}},
                   "pulseOx": {"avgValue": r.get("spO2")}} for d, r in new]
         return {"data": rows}
@@ -184,6 +185,8 @@ class MergedClient:
         rows = [r for r in self._garmin.sleep_summaries(start, end) or [] if isinstance(r, dict)]
         have = {str(r.get("calendarDate"))[:10] for r in rows if r.get("sleepTimeSeconds")}
         return rows + [{"calendarDate": d, "sleepTimeSeconds": r["sleepSecs"],
+                        "deepSleepSeconds": r.get("deepSecs"), "lightSleepSeconds": r.get("lightSecs"),
+                        "remSleepSeconds": r.get("remSecs"), "awakeSleepSeconds": r.get("awakeSecs"),
                         "sleepScores": {"overall": {"value": r.get("sleepScore")}}}
                        for d, r in self._missing(start, end, have, "sleepSecs")]
 

@@ -620,7 +620,7 @@
   const fmtPowerDur = (sec) => (sec < 60 ? `${sec} s` : sec < 3600 ? `${sec / 60} min` : `${sec / 3600} h`);
   const recDate = (iso) => (iso ? fmtDay(iso, { day: "numeric", month: "short", year: "numeric" }) : "");
   const garminLink = (ref, text) => {
-    if (!ref.activityId) return el("span", null, text);
+    if (!ref.activityId || /^coros-/.test(ref.activityId)) return el("span", null, text);
     const a = el("a", null, text);
     const icu = /^i\d+$/.test(String(ref.activityId));  // COROS sessions come through Intervals.icu
     a.href = icu ? `https://intervals.icu/activities/${ref.activityId}`

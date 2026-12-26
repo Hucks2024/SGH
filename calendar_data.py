@@ -152,7 +152,9 @@ def merge_manual(payload: dict, path: Any) -> dict:
             same = [a for a in acts if a["date"] == m["date"] and a["category"] == m["category"]
                     and (a.get("distanceM") or 0) <= (m["distanceM"] or 0)]
             if same:
-                acts.remove(max(same, key=lambda a: a.get("distanceM") or 0))
+                old = max(same, key=lambda a: a.get("distanceM") or 0)
+                acts.remove(old)
+                m.update({k: v for k, v in old.items() if k in m and m[k] is None})  # keep load, calories...
     acts += extra
     acts.sort(key=lambda a: a["date"], reverse=True)
     payload["activities"] = acts

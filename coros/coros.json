@@ -1,0 +1,49 @@
+{
+ "days": {
+  "2026-12-25": {
+   "stress": 17,
+   "steps": 2461,
+   "minHR": 40,
+   "maxHR": 104
+  },
+  "2026-12-26": {
+   "restingHR": 41,
+   "minHR": 38,
+   "maxHR": 171,
+   "steps": 29746,
+   "hrv": 100,
+   "sleepMin": 517,
+   "deepMin": 108,
+   "lightMin": 311,
+   "remMin": 98,
+   "awakeMin": 10,
+   "sleepScore": 96
+  }
+ },
+ "activities": [
+  {
+   "id": "482723862901981383",
+   "sport": 900,
+   "start": 1798273209,
+   "end": 1798274713,
+   "sec": 1504,
+   "km": 2.16,
+   "climb": 23,
+   "hr": 96,
+   "kcal": 100,
+   "load": 8
+  },
+  {
+   "id": "482723862901981385",
+   "sport": 100,
+   "start": 1798277220,
+   "end": 1798286252,
+   "sec": 7553,
+   "km": 21.38,
+   "climb": 482,
+   "hr": 162,
+   "kcal": 1318,
+   "load": 367
+  }
+ ]
+}
