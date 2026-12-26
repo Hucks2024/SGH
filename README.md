@@ -65,6 +65,7 @@ Build locally with `python build_static.py --out _site` (add `--date YYYY-MM-DD`
 | File | Role |
 | --- | --- |
 | `garmin_client.py` | Exchanges the API key for a 24-hour bearer token at `personal.connectapi.garmin.com` and calls the data endpoints. It refreshes the token automatically. |
+| `intervals_client.py` | Optional: COROS data through a free Intervals.icu account (secret `INTERVALS_API_KEY`). Garmin stays the source for history; from `INTERVALS_SINCE` (default 2026-12-25) sessions and days Garmin lacks are filled in. |
 | `garmin_service.py` | Fetches all endpoints in parallel and normalises them into one dashboard payload. A failing endpoint only blanks its own card. |
 | `records.py` | Reads your whole running and cycling history (100 activities per request) and keeps the best of Garmin's per-activity best efforts. The API has no personal-records endpoint. Impossible values are dropped, such as GPS glitches, power-meter spikes, ski days or rides saved as runs, and a watch left recording. Older runs without split data use their average pace, marked as estimated. |
 | `calendar_data.py` | Reads your recent activities (all sports, paged) in a compact shape so the calendar can match planned sessions to what you actually did. |

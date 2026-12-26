@@ -131,9 +131,11 @@ def manual_activities(path: Any) -> list[dict]:
         out.append({
             "id": f"manual-{day}-{i}", "date": day, "name": name, "type": sport,
             "category": sport if sport in _CATEGORY else category_of(sport),
-            "distanceM": None, "durationSec": int(a["min"] * 60) if a.get("min") else None,
-            "elevationGain": None, "avgHR": None, "load": None, "aerobicTE": None, "calories": None,
+            "distanceM": round(a["km"] * 1000) if a.get("km") else None,
+            "durationSec": int(a["min"] * 60) if a.get("min") else None,
+            "elevationGain": a.get("climb"), "avgHR": a.get("hr"), "load": None, "aerobicTE": None, "calories": None,
             "manual": True,
+            **({"replaces": True} if a.get("replaces") else {}),
         })
     return out
 
@@ -144,7 +146,14 @@ def merge_manual(payload: dict, path: Any) -> dict:
     end = payload.get("endDate")
     if end:
         extra = [a for a in extra if a["date"] <= end]
-    acts = list(payload.get("activities") or []) + extra
+    acts = list(payload.get("activities") or [])
+    for m in extra:  # a correction stands in for the watch's own (incomplete) recording
+        if m.pop("replaces", False):
+            same = [a for a in acts if a["date"] == m["date"] and a["category"] == m["category"]
+                    and (a.get("distanceM") or 0) <= (m["distanceM"] or 0)]
+            if same:
+                acts.remove(max(same, key=lambda a: a.get("distanceM") or 0))
+    acts += extra
     acts.sort(key=lambda a: a["date"], reverse=True)
     payload["activities"] = acts
     return payload

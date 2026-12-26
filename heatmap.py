@@ -162,7 +162,7 @@ def _track(client: Any, activity_id: Any) -> list[tuple[float, float]]:
 
 def is_outdoor_ride(r: dict) -> bool:
     t = ((r.get("activityType") or {}).get("typeKey") or "").lower()
-    return t in OUTDOOR and r.get("startLatitude") is not None
+    return t in OUTDOOR and (r.get("startLatitude") is not None or bool(r.get("hasTrack")))
 
 
 def build_heatmap(client: Any, rides: list[dict], cache_dir: Path, budget_s: float = 1500,
@@ -201,6 +201,12 @@ def build_heatmap(client: Any, rides: list[dict], cache_dir: Path, budget_s: flo
 
 def publishable(rides: list[dict], cache: dict, fetched: int = 0, errors: int = 0) -> dict:
     from collections import Counter
+    for r in rides:  # COROS rides carry no start/end position: take it from the track, so hidden zones see them
+        entry = cache.get(str(r.get("activityId")))
+        if r.get("startLatitude") is None and entry and entry.get("p"):
+            pts = decode(entry["p"])
+            r["startLatitude"], r["startLongitude"] = pts[0]
+            r["endLatitude"], r["endLongitude"] = pts[-1]
     zones = find_zones(rides)
     segs, km, n, years = [], 0.0, 0, set()
     regions: dict[tuple, dict] = {}

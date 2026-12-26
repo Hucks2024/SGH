@@ -111,7 +111,7 @@
       const lag = Math.round((parseDay(d.requestedDate) - parseDay(d.anchorDate)) / 86400000);
       banner.replaceChildren(el("span", "status-icon", "!"), el("span", null,
         STATIC_SRC
-          ? `The latest synced data is from ${fmtDay(d.anchorDate)}, ${lag} day${lag === 1 ? "" : "s"} before this page was last updated. The page picks up new data a few hours after the watch syncs with Garmin Connect.`
+          ? `The latest synced data is from ${fmtDay(d.anchorDate)}, ${lag} day${lag === 1 ? "" : "s"} before this page was last updated. The page picks up new data a few hours after your watch syncs.`
           : `Your latest synced data is from ${fmtDay(d.anchorDate)}, ${lag} day${lag === 1 ? "" : "s"} before the date you picked. Sync your watch in the Garmin Connect app to see newer data.`));
       banner.hidden = false;
     } else banner.hidden = true;
@@ -192,7 +192,7 @@
       const pill = el("span", `pill ${HRV_STATUS[h.status] || ""}`, humanize(h.status) || "No status");
       const line = el("div", "tile-sub");
       line.append(pill, h.baselineLow ? `  ·  baseline ${h.baselineLow}–${h.baselineHigh} ms` : "");
-      hrvSub = [line, h.weeklyAvg ? `7-day average ${h.weeklyAvg} ms` : null];
+      hrvSub = [line, h.date && h.date !== d.anchorDate ? `Last reading: ${fmtDay(h.date)}` : null, h.weeklyAvg ? `7-day average ${h.weeklyAvg} ms` : null];
     }
     tiles.push(tile({ label: "HRV (overnight)", value: fmtInt(h && h.lastNightAvg), unit: "ms", sub: hrvSub, spark: series("hrv") }));
 
@@ -622,10 +622,12 @@
   const garminLink = (ref, text) => {
     if (!ref.activityId) return el("span", null, text);
     const a = el("a", null, text);
-    a.href = `https://connect.garmin.com/modern/activity/${encodeURIComponent(ref.activityId)}`;
+    const icu = /^i\d+$/.test(String(ref.activityId));  // COROS sessions come through Intervals.icu
+    a.href = icu ? `https://intervals.icu/activities/${ref.activityId}`
+      : `https://connect.garmin.com/modern/activity/${encodeURIComponent(ref.activityId)}`;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    a.title = "Open in Garmin Connect";
+    a.title = icu ? "Open in Intervals.icu" : "Open in Garmin Connect";
     return a;
   };
 
@@ -1409,8 +1411,8 @@
     const notes = [];
     if (cal.endDate) notes.push(`Completion is known up to ${fmtDay(cal.endDate)} (the data this site was built with).`);
     notes.push(CAL_READONLY
-      ? "Tap a day to add a session or notes (sauna, work hours), tick a session off (✓ Done), move it or delete it; or drag a session to another day (on a phone, press and hold it first). Your changes sync across devices. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
-      : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when a Garmin activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
+      ? "Tap a day to add a session or notes (sauna, work hours), tick a session off (✓ Done), move it or delete it; or drag a session to another day (on a phone, press and hold it first). Your changes sync across devices. Sessions tick off when an activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab."
+      : "Your plan is saved in this browser. Use Export to publish it. Sessions tick off when an activity of the same sport lands on the day; Gym A/B also tick when you log them in the Gym tab.");
     if (cal.fetchedAt) notes.push(`Updated ${new Date(cal.fetchedAt).toLocaleString()}.`);
     $(".cal-note", panel).textContent = notes.join(" ");
   }

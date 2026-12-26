@@ -55,6 +55,7 @@ jobs:
         timeout-minutes: 50
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}  # optional: COROS data
           SHOW_DATE: ${{ inputs.date }}
         run: |
           if [ -z "$GARMIN_PERSONAL_API_KEY" ]; then

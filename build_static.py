@@ -31,6 +31,7 @@ from demo_client import DemoClient  # noqa: E402
 from garmin_client import GarminError, PersonalApiClient  # noqa: E402
 from garmin_service import MAX_TREND_DAYS, build_dashboard  # noqa: E402
 from calendar_data import build_calendar, merge_manual  # noqa: E402
+from intervals_client import DEFAULT_SINCE, IntervalsClient, MergedClient  # noqa: E402
 from heatmap import build_heatmap, demo_heatmap  # noqa: E402
 from history import build_history  # noqa: E402
 from records import build_records, fetch_all  # noqa: E402
@@ -150,6 +151,17 @@ def main() -> int:
         client, demo = PersonalApiClient(key), False
 
     end = min(args.date or date.today(), date.today())
+    # COROS data (through Intervals.icu) is optional: without a key, or if it fails, publish Garmin's.
+    icu_key = "" if demo else os.environ.get("INTERVALS_API_KEY", "").strip()
+    if icu_key:
+        try:
+            since = date.fromisoformat(os.environ.get("INTERVALS_SINCE", "").strip() or DEFAULT_SINCE)
+            client = MergedClient(client, IntervalsClient(icu_key), since, end)
+            fields = ("restingHR", "sleepSecs", "hrv", "steps")
+            print(f"Intervals.icu: {len(client.extra)} activities since {since}; days with "
+                  + ", ".join(f"{f}: {sum(1 for r in client.days.values() if r.get(f))}" for f in fields))
+        except Exception as exc:  # noqa: BLE001
+            print(f"::warning::COROS data is missing from this build. {exc}")
     # Garmin rate-limits bursts. If everything came back rate limited, wait and try again.
     for attempt in range(4):
         try:

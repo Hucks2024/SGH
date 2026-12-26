@@ -361,7 +361,7 @@ def test_manual_activities_merge_into_calendar(tmp_path):
     # the repo's file parses
     from calendar_data import manual_activities
     from pathlib import Path
-    assert len(manual_activities(Path(__file__).resolve().parent.parent / "manual_activities.json")) == 11
+    assert len(manual_activities(Path(__file__).resolve().parent.parent / "manual_activities.json")) == 12
 
 
 # ---------------------------------------------------------------- heat map
@@ -422,3 +422,112 @@ def test_plan_items_respect_date_range_and_alt():
     s = json.loads(b._plan_from_template(tmpl, date(2026, 12, 16), 1))["sessions"]
     assert [(x["date"], x["title"]) for x in s] == [("2026-12-10", "Old"), ("2026-12-17", "New")]
     assert s[1]["alt"] == ["running"] and "alt" not in s[0]
+
+
+def test_manual_correction_replaces_incomplete_recording(tmp_path):
+    import json
+    from calendar_data import merge_manual
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps({"activities": [
+        {"date": "2026-12-26", "sport": "running", "name": "Hills", "km": 23.74, "min": 141, "replaces": True}]}))
+    for watch in ([], [{"date": "2026-12-26", "category": "running", "distanceM": 21380}]):
+        walk = {"date": "2026-12-26", "category": "walking", "distanceM": 2160}
+        acts = merge_manual({"activities": [walk, *watch]}, f)["activities"]
+        assert sorted(a["distanceM"] for a in acts) == [2160, 23740]
+        assert all("replaces" not in a for a in acts)
+
+
+# ---------------------------------------------------------------- COROS through Intervals.icu
+class FakeIntervals:
+    ACTS = [
+        {"id": "i1", "start_date_local": "2026-12-26T09:27:00", "type": "Run", "name": "Hills", "distance": 21383,
+         "moving_time": 7553, "elapsed_time": 9032, "average_heartrate": 162, "average_cadence": 90.5},
+        {"id": "i2", "start_date_local": "2026-12-25T10:01:00", "type": "Ride", "name": "Same ride", "distance": 30000,
+         "moving_time": 3600, "elapsed_time": 3700, "stream_types": ["latlng"]},
+        {"id": "i3", "start_date_local": "2026-12-26T14:00:00", "type": "Ride", "name": "Spin", "distance": 20000,
+         "moving_time": 3000, "elapsed_time": 3000, "stream_types": ["latlng"]},
+        {"id": "i4", "start_date_local": "2026-12-26T14:00:00"},
+    ]
+    WELL = [{"id": "2026-12-25", "restingHR": 45}, {"id": "2026-12-26", "restingHR": 41, "sleepSecs": 31000, "steps": 29746}]
+
+    def __init__(self, status=200):
+        self.status, self.calls = status, []
+
+    def get(self, url, params=None, auth=None, timeout=None):
+        from types import SimpleNamespace
+        self.calls.append((url, params, auth))
+        body = self.ACTS if url.endswith("/activities") else self.WELL if url.endswith("/wellness") else \
+            [{"type": "latlng", "data": [51.4, 51.5], "data2": [-0.3, -0.2]}]
+        return SimpleNamespace(status_code=self.status, ok=self.status < 400, json=lambda: body)
+
+
+class FakeGarmin:
+    RIDE = {"activityId": 7, "activityType": {"typeKey": "road_biking"}, "startTimeLocal": "2026-12-25 10:00:00",
+            "duration": 3600, "distance": 30100}
+
+    def activities(self, limit):
+        return [self.RIDE]
+
+    def search_activities(self, activity_type=None, start=0, limit=100):
+        return [self.RIDE] if start == 0 and activity_type in (None, "cycling") else []
+
+    def daily_summaries(self, start, end):
+        return {"data": [{"calendarDate": "2026-12-25", "heartRate": {"restingValue": 39}},
+                         {"calendarDate": "2026-12-26", "heartRate": {"restingValue": None}}]}
+
+    def sleep_summaries(self, start, end):
+        return None
+
+    def hrv_summaries(self, start, end):
+        return {"hrvSummaries": [{"calendarDate": "2026-12-25", "lastNightAvg": 92}]}
+
+    def get(self, path, params=None):
+        return "garmin " + path
+
+
+def _merged(session=None):
+    from intervals_client import IntervalsClient, MergedClient
+    session = session or FakeIntervals()
+    return MergedClient(FakeGarmin(), IntervalsClient("k", session=session, sleep=lambda s: None),
+                        date(2026, 12, 25), date(2026, 12, 26))
+
+
+def test_coros_sessions_join_garmin_without_duplicates():
+    from calendar_data import build_calendar
+    from records import plausible_run
+    c = _merged()
+    acts = build_calendar(c, date(2026, 12, 26))["activities"]
+    assert [(a["id"], a["category"]) for a in acts] == [("i3", "cycling"), ("i1", "running"), (7, "cycling")]
+    run = c.search_activities("running")
+    assert [a["activityId"] for a in run] == ["i1"] and plausible_run(run[0])
+    assert run[0]["averageRunningCadenceInStepsPerMinute"] == 181
+    assert c.search_activities("running", start=100) == []
+    assert c.get("/activity-service/activity/i3/details")["geoPolylineDTO"]["polyline"][1] == {"lat": 51.5, "lon": -0.2}
+    assert c.get("/activity-service/activity/7/details").startswith("garmin")
+
+
+def test_coros_days_fill_garmin_gaps_only():
+    c = _merged()
+    days = {n["date"]: n for n in map(normalize_summary, c.daily_summaries(date(2026, 12, 1), date(2026, 12, 26))["data"])}
+    assert days["2026-12-25"]["restingHR"] == 39                      # Garmin wins
+    assert days["2026-12-26"]["restingHR"] == 41 and days["2026-12-26"]["hasData"]
+    assert [r["sleepTimeSeconds"] for r in c.sleep_summaries(date(2026, 12, 1), date(2026, 12, 26))] == [31000]
+    assert len(c.hrv_summaries(date(2026, 12, 1), date(2026, 12, 26))["hrvSummaries"]) == 1
+    assert c.daily_summaries(date(2026, 12, 1), date(2026, 12, 24))["data"] != []  # range respected, no crash
+
+
+def test_intervals_errors_never_show_the_key():
+    from intervals_client import IntervalsClient, IntervalsError
+    for status, tries in ((401, 1), (503, 3)):
+        s = FakeIntervals(status)
+        with pytest.raises(IntervalsError) as e:
+            IntervalsClient("secret-key", session=s, sleep=lambda x: None).wellness(date(2026, 12, 25), date(2026, 12, 26))
+        assert "secret-key" not in str(e.value) and len(s.calls) == tries
+
+
+def test_heatmap_takes_ends_from_the_track_when_missing(tmp_path):
+    import heatmap as H
+    pts = [(51.4 + i * 0.002, -0.3) for i in range(80)]
+    rides = [{"activityId": f"i{i}", "activityType": {"typeKey": "cycling"}, "hasTrack": True} for i in range(6)]
+    out = H.publishable(rides, {f"i{i}": {"d": "2026-12-26", "p": H.encode(pts)} for i in range(6)})
+    assert out["hiddenPlaces"] == 2                # same start and finish six times: both hidden
