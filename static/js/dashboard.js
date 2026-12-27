@@ -1879,10 +1879,10 @@
     syncSaved();
   }
   const sessionDef = (id) => gym.program.sessions.find((x) => x.id === id);
-  function lastEntry(exId) {
+  function lastEntry(exId, back = 0) {  // back = 1: the time before last
     for (let i = gym.log.sessions.length - 1; i >= 0; i--) {
       const e = gym.log.sessions[i].entries[exId];
-      if (e && e.length) return { sets: e, date: gym.log.sessions[i].date };
+      if (e && e.length && back-- === 0) return { sets: e, date: gym.log.sessions[i].date };
     }
     return null;
   }
@@ -1899,6 +1899,15 @@
     const reps = last.sets.map((s) => Number(s.r) || 0);
     const topWeight = Math.max(...weights);
     const hitTop = high != null && reps.length >= 1 && reps.every((r) => r >= high);
+    // Slow progression: the top of the range is needed in `holds` sessions running at this weight.
+    const holds = gym.program.holds || 1;
+    let run = hitTop ? 1 : 0;
+    while (run && run < holds) {
+      const e = lastEntry(ex.id, run);
+      if (!e || Math.max(...e.sets.map((s) => Number(s.w) || 0)) < topWeight || !e.sets.every((s) => (Number(s.r) || 0) >= high)) break;
+      run += 1;
+    }
+    if (hitTop && ex.inc > 0 && run < holds) return { weight: topWeight || null, reps: high, text: `${topWeight ? `Repeat ${gkg(topWeight)}` : "Repeat bodyweight"}: hit ${high} on every set once more, then add weight` };
     if (hitTop && ex.inc > 0) return { weight: Math.round((topWeight + ex.inc) * 100) / 100, reps: low, text: `Add weight: try ${gkg(topWeight + ex.inc)} for ${low}+`, up: true };
     if (hitTop) return { weight: topWeight || null, reps: high, text: `Add reps or load, you maxed the range last time`, up: true };
     return { weight: topWeight || null, reps: high, text: topWeight ? `Repeat ${gkg(topWeight)}, beat ${Math.max(...reps)} reps` : `Beat ${Math.max(...reps)} reps` };

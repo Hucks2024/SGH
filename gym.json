@@ -1,7 +1,8 @@
 {
   "name": "Lean & Shredded: Upper & Core",
-  "note": "Two sessions a week. Build phase to the end of February: shoulders, back width and upper chest first, with just enough squats and RDLs to keep your legs strong. Pull-ups and chin-ups open each session because they matter most and need fresh arms. Double progression: when you hit the top of the rep range on every set, add the suggested weight next time; otherwise keep the weight and add reps. Eat slightly over what you burn while building, then lean out from March and keep the weights just as heavy. Intensity rule: keep the heavy compounds at 1–2 reps in reserve (never grind to failure solo), and save drop-sets-to-failure for the isolation and core finishers only.",
+  "note": "Two sessions a week. Build phase to the end of February: shoulders, back width and upper chest first, with just enough squats and RDLs to keep your legs strong. Pull-ups and chin-ups open each session because they matter most and need fresh arms. Double progression: when you hit the top of the rep range on every set in two sessions running, add the suggested weight next time; otherwise keep the weight and add reps. Eat slightly over what you burn while building, then lean out from March and keep the weights just as heavy. Intensity rule: keep the heavy compounds at 1–2 reps in reserve (never grind to failure solo), and save drop-sets-to-failure for the isolation and core finishers only.",
   "unit": "kg",
+  "holds": 2,
   "sessions": [
     {
       "id": "A",
@@ -25,7 +26,7 @@
          "note": "Chest and triceps. Log added weight. Lean forward slightly for chest. Finisher: on your last set drop ~20–30% (or go to bodyweight) with no rest and grind to failure."},
         {"id": "a8", "name": "Lateral raise", "sets": 3, "reps": "12–15", "rpe": "9", "rest": "60–90 s", "inc": 1,
          "note": "Shoulder width. Light and strict, no swing. Inc per dumbbell. Start with the weight you use in Session B."},
-        {"id": "a1", "name": "Back squat", "sets": 2, "reps": "6–8", "rpe": "7–8", "rest": "2–3 min", "inc": 5,
+        {"id": "a1", "name": "Back squat", "sets": 2, "reps": "6–8", "rpe": "7–8", "rest": "2–3 min", "inc": 2.5,
          "note": "Maintenance, not mass. Your legs are already strong from the bike. Deep and controlled, 2 in reserve."},
         {"id": "a6", "name": "Hanging leg raise", "sets": 3, "reps": "10–15", "rpe": "9", "rest": "60 s", "inc": 0, "bodyweight": true,
          "note": "Core. Slow, no swing. Hold a dumbbell between your feet once 15 is easy. Take the last set to failure."}
@@ -49,7 +50,7 @@
          "note": "Upper chest. Bench at about 30°, bar to the upper chest. Log the weight the same way every time (plates only, or plates plus bar)."},
         {"id": "b4", "name": "Barbell row", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2.5,
          "note": "Back thickness. Flat back, pull to the lower ribs, control the lower."},
-        {"id": "b1", "name": "Romanian deadlift", "sets": 2, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 5,
+        {"id": "b1", "name": "Romanian deadlift", "sets": 2, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5,
          "note": "Hamstrings and glutes. Soft knees, flat back, hinge at the hips, feel the stretch. Two sets keep your legs fresh for Saturday."},
         {"id": "b5", "name": "Lateral raise", "sets": 4, "reps": "12–15", "rpe": "9", "rest": "60–90 s", "inc": 1,
          "note": "Delt width, the shredded look. Light and strict, no swing. Inc per dumbbell. Finisher: on your last set drop ~20–30% with no rest and grind to failure."},
