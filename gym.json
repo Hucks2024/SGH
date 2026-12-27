@@ -45,8 +45,8 @@
       "exercises": [
         {"id": "b2", "name": "Weighted chin-up", "sets": 4, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5, "bodyweight": true,
          "note": "First while you're fresh. Underhand, more biceps. Get to 8 on every set at bodyweight, then add weight. Log added weight. Strict, full range."},
-        {"id": "b3", "name": "Incline dumbbell press", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2,
-         "note": "Upper chest. 30° bench. Inc is per dumbbell."},
+        {"id": "b3", "name": "Incline press (machine bar)", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2.5,
+         "note": "Upper chest. Bench at about 30°, bar to the upper chest. Log the weight the same way every time (plates only, or plates plus bar)."},
         {"id": "b4", "name": "Barbell row", "sets": 4, "reps": "8–10", "rpe": "8", "rest": "2 min", "inc": 2.5,
          "note": "Back thickness. Flat back, pull to the lower ribs, control the lower."},
         {"id": "b1", "name": "Romanian deadlift", "sets": 2, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 5,
