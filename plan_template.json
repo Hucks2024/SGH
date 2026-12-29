@@ -145,9 +145,21 @@
         "cycling"
       ],
       "from": "2026-12-17",
+      "until": "2026-12-31",
       "title": "Easy run 45 min (or rest)",
       "min": 45,
       "notes": "Very easy, 4:50–5:20 /km, HR in Z2: Wednesday was hard and Saturday is efforts. Wear lights or hi-vis after work, and stick to lit, quiet routes. Legs heavy or short on time? Take it as a rest day. That's fine. If it's dry and light and you fancy it, an easy 60 min ride counts too."
+    },
+    {
+      "dow": 3,
+      "sport": "running",
+      "alt": [
+        "cycling"
+      ],
+      "from": "2027-01-01",
+      "title": "Easy run 45 min + strides (or rest)",
+      "min": 45,
+      "notes": "Very easy, 4:50–5:20 /km, HR in Z2: Wednesday was hard and Saturday is efforts. Finish with 4 × 15–20 s strides on flat ground: build smoothly to fast but relaxed (about 3:00–3:15 /km, not a sprint), with 40–60 s easy jog or walk between. Skip them if your legs are heavy. Wear lights or hi-vis after work, and stick to lit, quiet routes. Legs heavy or short on time? Take it as a rest day. That's fine. If it's dry and light and you fancy it, an easy 60 min ride counts too."
     },
     {
       "dow": 4,
