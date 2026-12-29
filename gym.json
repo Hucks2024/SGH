@@ -1,6 +1,6 @@
 {
   "name": "Lean & Shredded: Upper & Core",
-  "note": "Two sessions a week. Build phase to the end of February: shoulders, back width and upper chest first, with just enough squats and RDLs to keep your legs strong. Pull-ups and chin-ups open each session because they matter most and need fresh arms. Double progression: when you hit the top of the rep range on every set in two sessions running, add the suggested weight next time; otherwise keep the weight and add reps. Eat slightly over what you burn while building, then lean out from March and keep the weights just as heavy. Intensity rule: keep the heavy compounds at 1–2 reps in reserve (never grind to failure solo), and save drop-sets-to-failure for the isolation and core finishers only.",
+  "note": "Two sessions a week. Build phase to the end of February: shoulders, back width and upper chest first, with just enough squats and RDLs to keep your legs strong. Pull-ups and chin-ups open each session because they matter most and need fresh arms. Double progression: when you hit the top of the rep range on every set in two sessions running, add the suggested weight next time; otherwise keep the weight and add reps. Eat slightly over what you burn while building, then lean out from March and keep the weights just as heavy. Intensity rule: stop every set with 2–3 good reps left. No sets to failure and no drop sets. Feeling ill, run down or dehydrated? Skip the session.",
   "unit": "kg",
   "holds": 2,
   "sessions": [
@@ -19,17 +19,17 @@
         {"id": "a2", "name": "Weighted pull-up", "sets": 4, "reps": "5–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5, "bodyweight": true,
          "note": "First while you're fresh. Get to 8 on every set at bodyweight, then start adding weight. Log the ADDED weight (0 = bodyweight). Full hang, chin over bar."},
         {"id": "a3", "name": "Barbell bench press", "sets": 4, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5,
-         "note": "Main upper push. Controlled down, drive up. Keep 1–2 reps in reserve."},
+         "note": "Main upper push. Controlled down, drive up. Keep 2 reps in reserve."},
         {"id": "a4", "name": "Standing overhead press", "sets": 4, "reps": "6–8", "rpe": "8", "rest": "2 min", "inc": 2.5,
          "note": "Shoulders and triceps. Brace the core, no leg drive."},
-        {"id": "a5", "name": "Weighted dip", "sets": 3, "reps": "8–12", "rpe": "9", "rest": "90 s–2 min", "inc": 2.5, "bodyweight": true,
-         "note": "Chest and triceps. Log added weight. Lean forward slightly for chest. Finisher: on your last set drop ~20–30% (or go to bodyweight) with no rest and grind to failure."},
-        {"id": "a8", "name": "Lateral raise", "sets": 3, "reps": "12–15", "rpe": "9", "rest": "60–90 s", "inc": 1,
+        {"id": "a5", "name": "Weighted dip", "sets": 3, "reps": "8–12", "rpe": "8", "rest": "90 s–2 min", "inc": 2.5, "bodyweight": true,
+         "note": "Chest and triceps. Log added weight. Lean forward slightly for chest. Stop with 2 good reps left."},
+        {"id": "a8", "name": "Lateral raise", "sets": 3, "reps": "12–15", "rpe": "8", "rest": "60–90 s", "inc": 1,
          "note": "Shoulder width. Light and strict, no swing. Inc per dumbbell. Start with the weight you use in Session B."},
         {"id": "a1", "name": "Back squat", "sets": 2, "reps": "6–8", "rpe": "7–8", "rest": "2–3 min", "inc": 2.5,
          "note": "Maintenance, not mass. Your legs are already strong from the bike. Deep and controlled, 2 in reserve."},
-        {"id": "a6", "name": "Hanging leg raise", "sets": 3, "reps": "10–15", "rpe": "9", "rest": "60 s", "inc": 0, "bodyweight": true,
-         "note": "Core. Slow, no swing. Hold a dumbbell between your feet once 15 is easy. Take the last set to failure."}
+        {"id": "a6", "name": "Hanging leg raise", "sets": 3, "reps": "10–15", "rpe": "8", "rest": "60 s", "inc": 0, "bodyweight": true,
+         "note": "Core. Slow, no swing. Hold a dumbbell between your feet once 15 is easy. Stop when your form slips."}
       ]
     },
     {
@@ -52,14 +52,14 @@
          "note": "Back thickness. Flat back, pull to the lower ribs, control the lower."},
         {"id": "b1", "name": "Romanian deadlift", "sets": 2, "reps": "6–8", "rpe": "8", "rest": "2–3 min", "inc": 2.5,
          "note": "Hamstrings and glutes. Soft knees, flat back, hinge at the hips, feel the stretch. Two sets keep your legs fresh for Saturday."},
-        {"id": "b5", "name": "Lateral raise", "sets": 4, "reps": "12–15", "rpe": "9", "rest": "60–90 s", "inc": 1,
-         "note": "Delt width, the shredded look. Light and strict, no swing. Inc per dumbbell. Finisher: on your last set drop ~20–30% with no rest and grind to failure."},
+        {"id": "b5", "name": "Lateral raise", "sets": 4, "reps": "12–15", "rpe": "8", "rest": "60–90 s", "inc": 1,
+         "note": "Delt width, the shredded look. Light and strict, no swing. Inc per dumbbell. Stop with 2 good reps left."},
         {"id": "b9", "name": "Face pull", "sets": 2, "reps": "12–15", "rpe": "8", "rest": "60 s", "inc": 2.5,
          "note": "Rear shoulders and posture. Rope at face height, pull to your ears, squeeze for a second."},
-        {"id": "b6", "name": "EZ-bar curl + rope pushdown (superset)", "sets": 3, "reps": "10–12", "rpe": "9", "rest": "90 s", "inc": 1.25,
-         "note": "Arms, back to back with no rest between the two. Rest the 90 s after both moves. Weight logged is the curl. Finisher: on the last round drop ~20–30% on both and go to failure."},
-        {"id": "b7", "name": "Cable crunch", "sets": 3, "reps": "12–15", "rpe": "9", "rest": "60 s", "inc": 2.5,
-         "note": "Weighted core. Crunch with the abs, round the spine, hips still. Finisher: on your last set drop ~20–30% with no rest and grind to failure."}
+        {"id": "b6", "name": "EZ-bar curl + rope pushdown (superset)", "sets": 3, "reps": "10–12", "rpe": "8", "rest": "90 s", "inc": 1.25,
+         "note": "Arms, back to back with no rest between the two. Rest the 90 s after both moves. Weight logged is the curl. Stop with 2 good reps left on both."},
+        {"id": "b7", "name": "Cable crunch", "sets": 3, "reps": "12–15", "rpe": "8", "rest": "60 s", "inc": 2.5,
+         "note": "Weighted core. Crunch with the abs, round the spine, hips still. Stop with 2 good reps left."}
       ]
     }
   ]
