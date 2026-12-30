@@ -48,7 +48,7 @@
    "restingHR": 47,
    "minHR": 38,
    "maxHR": 169,
-   "steps": 13359,
+   "steps": 14380,
    "hrv": 93,
    "sleepMin": 570,
    "deepMin": 77,
@@ -56,6 +56,19 @@
    "remMin": 179,
    "awakeMin": 12,
    "sleepScore": 87
+  },
+  "2026-12-30": {
+   "restingHR": 54,
+   "minHR": 38,
+   "maxHR": 89,
+   "steps": 4346,
+   "hrv": 88,
+   "sleepMin": 499,
+   "deepMin": 83,
+   "lightMin": 244,
+   "remMin": 172,
+   "awakeMin": 18,
+   "sleepScore": 86
   }
  },
  "activities": [
@@ -130,6 +143,17 @@
    "hr": 153,
    "kcal": 439,
    "load": 100
+  },
+  {
+   "id": "482813278746083829",
+   "sport": 900,
+   "start": 1798616539,
+   "end": 1798618298,
+   "sec": 1759,
+   "km": 3.01,
+   "climb": 35,
+   "hr": 87,
+   "kcal": 117
   }
  ]
 }
