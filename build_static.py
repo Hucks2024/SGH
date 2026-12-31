@@ -57,7 +57,7 @@ def _series_variant(item: dict, d: date) -> dict:
     return {**item, **series[k]}
 
 
-def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 9) -> str:
+def _plan_from_template(tmpl: dict, anchor: date, weeks_fwd: int = 13) -> str:
     """Expand a weekly template into dated sessions over [start, today + weeks_fwd],
     where start is the plan's fixed start date (tmpl['start'], default = today).
     Nothing before the start date is emitted, so sessions that predate the plan never

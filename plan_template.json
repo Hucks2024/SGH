@@ -13,6 +13,18 @@
     {
       "date": "2027-01-30",
       "title": "Run: 5×3 min"
+    },
+    {
+      "date": "2027-03-26",
+      "title": "Gym B: Pull & RDL"
+    },
+    {
+      "date": "2027-03-27",
+      "title": "Run: 5×3 min"
+    },
+    {
+      "date": "2027-03-28",
+      "title": "Long ride: 2 h"
     }
   ],
   "weekly": [
@@ -183,6 +195,25 @@
       "min": 55,
       "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Finish with 6 × 20 s strides on flat ground: build smoothly to about mile pace (fast but relaxed, not a sprint), then walk or jog 60–90 s easy between each one. Keep it relaxed, tomorrow is the long ride.",
       "until": "2026-12-18"
+    },
+    {
+      "dow": 5,
+      "sport": "running",
+      "from": "2027-03-27",
+      "until": "2027-03-27",
+      "title": "Shakeout 20 min + strides",
+      "min": 20,
+      "notes": "Very easy, then 3 × 15 s relaxed strides. Or rest if you'd rather. Pack your kit tonight and put your clocks forward: you lose an hour's sleep."
+    },
+    {
+      "dow": 6,
+      "sport": "running",
+      "from": "2027-03-28",
+      "until": "2027-03-28",
+      "title": "RACE: Battersea Park 10K",
+      "km": 10,
+      "min": 75,
+      "notes": "10:30 start, RUN Battersea Park 10K. Clocks went forward overnight. Be there by 9:30. 15 min easy + 4 strides first. Target sub-38: first 2 km at 3:50 /km, settle at 3:47–3:48, push the last 2 km. 10 min easy cool-down. Only race if you have been well all week. Ill or run down? Don't start."
     },
     {
       "dow": 5,
