@@ -15,6 +15,14 @@
       "title": "Run: fartlek 10×1 min"
     },
     {
+      "date": "2027-01-05",
+      "title": "Easy commute ride"
+    },
+    {
+      "date": "2027-01-06",
+      "title": "Run: 10k pace 5×1 km"
+    },
+    {
       "date": "2027-01-30",
       "title": "Run: 5×3 min"
     },
@@ -208,6 +216,24 @@
       "title": "Track: 4×800 m + 4×200 m",
       "min": 55,
       "notes": "15 min easy + 4 strides. 4×800 m in 2:53 each (86–87 s a lap), 400 m easy jog between. 3 min walk or jog. 4×200 m in about 40 s, fast but relaxed, 200 m walk or jog between. 10 min easy cool-down. First 800 in 2:55. If one drifts past 2:58, go straight to the 200s."
+    },
+    {
+      "dow": 1,
+      "sport": "running",
+      "from": "2027-01-05",
+      "until": "2027-01-05",
+      "title": "Club track session",
+      "min": 75,
+      "notes": "Evening, Battersea Park track, straight from the train. Check the start time with the club first. Join the group at about 3:35–3:45 /km, not the fastest one you can hang on to. Cap the fast running at 5–6 km and skip the last rep if you need to. Snack with carbs on the train, bring water and warm layers. Ill or run down? Give it a miss."
+    },
+    {
+      "dow": 2,
+      "sport": "running",
+      "from": "2027-01-06",
+      "until": "2027-01-06",
+      "title": "Easy run 30–40 min (or rest)",
+      "min": 35,
+      "notes": "Very easy, 5:00–5:30 /km, under about 145 bpm. Yesterday's track was the hard run this week. Legs heavy? Rest."
     },
     {
       "dow": 5,
