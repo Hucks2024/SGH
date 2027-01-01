@@ -83,10 +83,10 @@
    "sleepScore": 87
   },
   "2027-01-01": {
-   "restingHR": 43,
-   "minHR": 39,
-   "maxHR": 90,
-   "steps": 2963,
+   "restingHR": 41,
+   "minHR": 37,
+   "maxHR": 156,
+   "steps": 13219,
    "hrv": 101,
    "sleepMin": 451,
    "deepMin": 29,
@@ -201,6 +201,17 @@
    "climb": 13,
    "hr": 83,
    "kcal": 72
+  },
+  {
+   "id": "482865115249541519",
+   "sport": 101,
+   "start": 1798809097,
+   "end": 1798812715,
+   "sec": 3616,
+   "km": 9.19,
+   "hr": 141,
+   "kcal": 557,
+   "load": 109
   }
  ]
 }
