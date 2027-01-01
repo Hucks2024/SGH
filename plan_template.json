@@ -11,6 +11,10 @@
       "title": "Run: 12×200 m"
     },
     {
+      "date": "2027-01-02",
+      "title": "Run: fartlek 10×1 min"
+    },
+    {
       "date": "2027-01-30",
       "title": "Run: 5×3 min"
     },
@@ -195,6 +199,15 @@
       "min": 55,
       "notes": "Target 4:45–5:15 /km (7:40–8:25 /mile), conversational, easy aerobic. Finish with 6 × 20 s strides on flat ground: build smoothly to about mile pace (fast but relaxed, not a sprint), then walk or jog 60–90 s easy between each one. Keep it relaxed, tomorrow is the long ride.",
       "until": "2026-12-18"
+    },
+    {
+      "dow": 4,
+      "sport": "running",
+      "from": "2027-01-01",
+      "until": "2027-01-01",
+      "title": "Track: 4×800 m + 4×200 m",
+      "min": 55,
+      "notes": "15 min easy + 4 strides. 4×800 m in 2:53 each (86–87 s a lap), 400 m easy jog between. 3 min walk or jog. 4×200 m in about 40 s, fast but relaxed, 200 m walk or jog between. 10 min easy cool-down. First 800 in 2:55. If one drifts past 2:58, go straight to the 200s."
     },
     {
       "dow": 5,
