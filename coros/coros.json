@@ -60,8 +60,8 @@
   "2026-12-30": {
    "restingHR": 54,
    "minHR": 38,
-   "maxHR": 89,
-   "steps": 4346,
+   "maxHR": 125,
+   "steps": 26833,
    "hrv": 88,
    "sleepMin": 499,
    "deepMin": 83,
@@ -69,6 +69,31 @@
    "remMin": 172,
    "awakeMin": 18,
    "sleepScore": 86
+  },
+  "2026-12-31": {
+   "minHR": 39,
+   "maxHR": 120,
+   "steps": 17306,
+   "hrv": 87,
+   "sleepMin": 409,
+   "deepMin": 68,
+   "lightMin": 270,
+   "remMin": 71,
+   "awakeMin": 13,
+   "sleepScore": 87
+  },
+  "2027-01-01": {
+   "restingHR": 43,
+   "minHR": 39,
+   "maxHR": 90,
+   "steps": 2963,
+   "hrv": 101,
+   "sleepMin": 451,
+   "deepMin": 29,
+   "lightMin": 280,
+   "remMin": 142,
+   "awakeMin": 13,
+   "sleepScore": 76
   }
  },
  "activities": [
@@ -154,6 +179,28 @@
    "climb": 35,
    "hr": 87,
    "kcal": 117
+  },
+  {
+   "id": "482860896786350082",
+   "sport": 900,
+   "start": 1798703925,
+   "end": 1798706314,
+   "sec": 2390,
+   "km": 2.86,
+   "climb": 6,
+   "hr": 77,
+   "kcal": 121
+  },
+  {
+   "id": "482860896786350083",
+   "sport": 900,
+   "start": 1798791451,
+   "end": 1798792650,
+   "sec": 1199,
+   "km": 1.92,
+   "climb": 13,
+   "hr": 83,
+   "kcal": 72
   }
  ]
 }
